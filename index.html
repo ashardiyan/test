@@ -1722,15 +1722,30 @@
     }
     function stopSessionTimeoutMonitor() { if (timeoutCountdownInterval) clearInterval(timeoutCountdownInterval); showTimeoutNotice(""); }
     
+    // FIX (lock hygiene): logging out / auto-locking used to close only the
+    // scanner and image viewer. Any other open modal (Settings, Khata, Stats…)
+    // stayed un-hidden behind the lock screen and popped straight back up after
+    // unlock, and the body scroll-lock classes leaked onto the login screen.
+    function closeAllModalsForLock() {
+      if (typeof stopScanner === 'function') stopScanner();
+      const so = document.getElementById('scannerOverlay'); if (so) so.classList.remove('show');
+      if (typeof closeImageViewer === 'function') closeImageViewer();
+      ['productModalBackdrop','deleteModalBackdrop','settingsBackdrop','detailModalBackdrop',
+       'shareModalBackdrop','categoryModalBackdrop','quickSellModalBackdrop','khataDetailModalBackdrop',
+       'khataModalBackdrop','statsModalBackdrop','logsModalBackdrop','historyModalBackdrop'
+      ].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hide'); });
+      document.body.classList.remove('detail-modal-open');
+      if (document.body.classList.contains('modal-open')) {
+        document.body.classList.remove('modal-open');
+        document.body.style.top = '';
+        delete document.body.dataset.scrollY;
+      }
+    }
+
     function manualLogoutDueToTimeout() {
       stopSessionTimeoutMonitor();
       clearKeepSession();
-      // FIX: Ensure scanner is closed before showing login
-      if(typeof stopScanner === 'function') stopScanner();
-      if(document.getElementById('imageViewerOverlay') && document.getElementById('imageViewerOverlay').classList.contains('show')) {
-         document.getElementById('imageViewerOverlay').classList.remove('show');
-         const _sl = document.getElementById('imageViewerSlider'); if (_sl) { _sl.classList.remove('zoomed'); _sl.querySelectorAll('img').forEach(im => { if (im.__resetZoom) im.__resetZoom(); }); }
-      }
+      closeAllModalsForLock();
       
       document.getElementById('dealerApp').style.display = 'none';
       showLoginModal("Session expired for security. Please login again.");
@@ -2009,7 +2024,40 @@
         const rawBits = await window.crypto.subtle.deriveBits({ name: "PBKDF2", salt: encoder.encode(salt), iterations: 3000, hash: "SHA-256" }, baseKey, 256);
         const hashArr = new Uint8Array(rawBits);
         return Array.from(hashArr).map(b => b.toString(16).padStart(2,'0')).join('');
-      } catch (e) { return pin + salt; }
+      } catch (e) {
+        // FIX (security): the old fallback returned `pin + salt` — the PIN was
+        // stored essentially in PLAINTEXT in localStorage on any browser without
+        // SubtleCrypto (e.g. file:// or non-HTTPS). Use an iterated pure-JS hash
+        // instead. Not PBKDF2-grade, but no longer readable at a glance.
+        return jsFallbackHash(pin, salt);
+      }
+    }
+    function jsFallbackHash(pin, salt) {
+      let h1 = 0x811c9dc5 | 0, h2 = 0x01000193 | 0;
+      const s = salt + ':' + pin;
+      for (let round = 0; round < 1000; round++) {
+        for (let i = 0; i < s.length; i++) {
+          h1 = ((h1 ^ s.charCodeAt(i)) * 16777619) | 0;
+          h2 = (((h2 << 5) + h2) ^ s.charCodeAt(i) ^ h1) | 0;
+        }
+        h1 = (h1 ^ (h2 >>> 13)) | 0;
+        h2 = (h2 ^ (h1 >>> 7)) | 0;
+      }
+      return 'jsf1:' + (h1 >>> 0).toString(16).padStart(8,'0') + (h2 >>> 0).toString(16).padStart(8,'0');
+    }
+    // Verify a PIN against the stored hash. Accepts (and silently upgrades)
+    // hashes created by the old plaintext-ish fallback so nobody gets locked out.
+    async function verifyPIN(pin) {
+      const stored = window.localStorage.getItem('dealer-hash');
+      if (!stored) return false;
+      const fresh = await hashPIN(pin);
+      if (stored === fresh) return true;
+      const salt = window.localStorage.getItem('dealer-app-salt') || '';
+      if (stored === pin + salt || stored === jsFallbackHash(pin, salt)) {
+        try { window.localStorage.setItem('dealer-hash', fresh); } catch(e){}
+        return true;
+      }
+      return false;
     }
     function getHasPIN() { return !!window.localStorage.getItem('dealer-hash'); }
     
@@ -2135,8 +2183,8 @@
           justSetPIN = true; updatePINUI(true); loginError.style.color = 'var(--success)'; loginError.textContent = "PIN set. Now use it to unlock."; loginBtn.disabled = false; loginPIN.value = '';
           setTimeout(()=>{ loginError.textContent = ''; loginError.style.color=''; }, 1500); keepLoggedInToggle.checked = false; return;
         }
-        const userHash = window.localStorage.getItem('dealer-hash');
-        if (userHash === hash) {
+        const userOk = await verifyPIN(pinVal);
+        if (userOk) {
           if (keepLoggedInToggle.checked) { setKeepSessionActive(Date.now() + KEEP_LOGGED_TIMEOUT_MS); startSessionTimeoutMonitor(); } else { clearKeepSession(); stopSessionTimeoutMonitor(); }
           showDealerApp(); loginBtn.disabled = false; loginError.textContent = ''; loginError.style.color = ''; justSetPIN = false;
         } else { loginBtn.disabled = false; loginError.style.color='var(--danger)'; loginError.textContent = 'Incorrect PIN / Password.'; }
@@ -2146,16 +2194,11 @@
     keepLoggedInToggle.onchange = function() { showTimeoutNotice(""); if (!this.checked) clearKeepSession(); };
     document.getElementById('login-modal').addEventListener('transitionend', function() { loginPIN.value = ''; });
     
-    // FIX: Ensure scanner/viewer are closed on logout
+    // FIX: close every open modal/viewer on logout, not just scanner + viewer
     function doLogout(showMsg) { 
         stopSessionTimeoutMonitor(); 
         clearKeepSession(); 
-        
-        if(typeof stopScanner === 'function') stopScanner();
-        if(document.getElementById('imageViewerOverlay') && document.getElementById('imageViewerOverlay').classList.contains('show')) {
-           document.getElementById('imageViewerOverlay').classList.remove('show');
-         const _sl = document.getElementById('imageViewerSlider'); if (_sl) { _sl.classList.remove('zoomed'); _sl.querySelectorAll('img').forEach(im => { if (im.__resetZoom) im.__resetZoom(); }); }
-        }
+        closeAllModalsForLock();
 
         document.getElementById('dealerApp').style.display = 'none'; 
         showLoginModal(showMsg || 'You have been logged out.'); 
@@ -2248,9 +2291,8 @@
       resetPinSubmit.disabled = true;
       try {
         if (hadPIN) {
-          const oldHash = await hashPIN(oldPin);
-          const stored = window.localStorage.getItem('dealer-hash');
-          if (stored !== oldHash) { resetPinError.textContent = "Current PIN is incorrect."; resetPinError.style.color='var(--danger)'; resetPinSubmit.disabled = false; return; }
+          const okOld = await verifyPIN(oldPin);
+          if (!okOld) { resetPinError.textContent = "Current PIN is incorrect."; resetPinError.style.color='var(--danger)'; resetPinSubmit.disabled = false; return; }
         }
         const newHash = await hashPIN(newPin);
         window.localStorage.setItem('dealer-hash', newHash);
@@ -2268,8 +2310,8 @@
       resetPinError.textContent = ''; resetPinError.style.color = '';
       const oldPin = (document.getElementById('oldPin').value || '').trim();
       if (!oldPin) { resetPinError.textContent = "Enter your current PIN above to remove security."; resetPinError.style.color='var(--danger)'; return; }
-      const oldHash = await hashPIN(oldPin);
-      if (window.localStorage.getItem('dealer-hash') !== oldHash) { resetPinError.textContent = "Current PIN is incorrect."; resetPinError.style.color='var(--danger)'; return; }
+      const okOld = await verifyPIN(oldPin);
+      if (!okOld) { resetPinError.textContent = "Current PIN is incorrect."; resetPinError.style.color='var(--danger)'; return; }
       if (!confirm("Remove the PIN and fingerprint lock? The app will open directly without asking for security.")) return;
       try {
         localStorage.removeItem('dealer-hash');
@@ -2814,7 +2856,11 @@ async function saveProductsToDB(productsArray) {
                 ty = pinchStart.ty * ratio - ay * (ratio - 1) + (m.y - pinchStart.cy);
                 if (scale <= 1.02) { reset(); }
                 else { zoomedMode(true); clamp(); apply(); }
-            } else if (e.touches.length === 1 && panStart && scale > 1.02) {
+            } else if (e.touches.length === 1 && scale > 1.02) {
+                // FIX (zoom): lazily (re)anchor the pan if it wasn't set — covers
+                // the very common gesture of pinch-zooming, lifting ONE finger,
+                // and continuing to pan with the finger still on the screen.
+                if (!panStart) panStart = { x: e.touches[0].clientX - tx, y: e.touches[0].clientY - ty };
                 e.preventDefault();
                 moved = true;
                 tx = e.touches[0].clientX - panStart.x;
@@ -2836,6 +2882,11 @@ async function saveProductsToDB(productsArray) {
 
         img.addEventListener('touchend', e => {
             if (e.touches.length < 2) pinchStart = null;
+            // FIX (zoom): a pinch just ended but ONE finger is still down —
+            // hand over to panning from that finger's current position.
+            if (e.touches.length === 1 && scale > 1.02) {
+                panStart = { x: e.touches[0].clientX - tx, y: e.touches[0].clientY - ty };
+            }
             if (e.touches.length === 0) {
                 panStart = null;
                 // FIX (swipe, JS-driven): decide which slide to settle on —
@@ -3044,7 +3095,16 @@ async function saveProductsToDB(productsArray) {
         updateMultiSelectControls(); 
     });
     
-    document.getElementById("deleteSelectedBtn").onclick = function() { if (selectedProductIds.size === 0) return; if (!confirm(`Are you sure you want to delete ${selectedProductIds.size} selected item(s)?`)) return; selectedProductIds.forEach(id => recordProductDeletion(id)); products = products.filter(p => !selectedProductIds.has(p.id)); selectedProductIds.clear(); saveProducts(); updateMultiSelectControls(); };
+    document.getElementById("deleteSelectedBtn").onclick = function() { if (selectedProductIds.size === 0) return; if (!confirm(`Are you sure you want to delete ${selectedProductIds.size} selected item(s)?`)) return; 
+        // FIX (audit consistency): single delete logs to the audit trail but bulk
+        // delete didn't — items could disappear with no trace in Logs.
+        const ts = Date.now(); const device = getDeviceName() || 'Unknown';
+        selectedProductIds.forEach(id => { 
+            const prod = products.find(p => p.id === id);
+            queueLog({ id: genLogId(), ts, device, productId: id, productName: (prod && prod.name) || '', action: 'delete', field: '', oldVal: '', newVal: '' });
+            recordProductDeletion(id); 
+        }); 
+        products = products.filter(p => !selectedProductIds.has(p.id)); selectedProductIds.clear(); saveProducts(); updateMultiSelectControls(); };
 
     document.getElementById("shareSelectedBtn").onclick = function() {
         if (selectedProductIds.size === 0) return;
@@ -4440,7 +4500,14 @@ async function saveProductsToDB(productsArray) {
         });
         printableArea.innerHTML = fullHtml;
         shareModalBackdrop.classList.add('hide');
-        setTimeout(() => { window.print(); productsToShareQueue = []; }, 300);
+        setTimeout(() => {
+            window.print();
+            productsToShareQueue = [];
+            // FIX: clear the hidden print area afterwards — it used to keep the
+            // whole generated document (incl. now-stale object URLs) in the DOM
+            // forever after every print.
+            setTimeout(() => { printableArea.innerHTML = ''; }, 1000);
+        }, 300);
     };
 
     /****************************************************************
@@ -4942,11 +5009,14 @@ const EMBEDDED_CLOUD = { owner: "", repo: "", branch: "main", path: "products.js
       if (ph instanceof Blob) blob = ph;
       else if (typeof ph === 'string' && ph.startsWith('data:')) blob = await dataURLToBlob(ph);
       if (!blob) continue;
-      const jpeg = await blobToUploadJpeg(blob);
-      if (!jpeg) continue;
+      // FIX (quality regression): the old code compressed to 900px HERE and cached
+      // that small JPEG as the local copy — so after the first sync, the viewer
+      // quality silently dropped from 2000px to 900px. Now the FULL-quality
+      // original stays in the local cache; the 900px compression happens only at
+      // upload time (runPhotoUploads), so sync bandwidth is unchanged.
       const ref = 'ghp:photos/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '.jpg';
-      await photoCachePut(ref, jpeg);   // instantly available locally
-      addPendingUpload(ref);            // file goes to the repo in stage 2
+      await photoCachePut(ref, blob);   // full-quality copy, instantly available locally
+      addPendingUpload(ref);            // compressed file goes to the repo in stage 2
       out.push(ref);
       changed = true;
     }
@@ -4970,7 +5040,10 @@ const EMBEDDED_CLOUD = { owner: "", repo: "", branch: "main", path: "products.js
         const tx = db.transaction(STORE_PHOTOCACHE, 'readonly');
         const rec = await new Promise(res => { const r = tx.objectStore(STORE_PHOTOCACHE).get(ref); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
         if (!rec || !rec.blob) { removePendingUpload(ref); continue; } // nothing to upload
-        const b64 = await blobToBase64(rec.blob);
+        // FIX (quality regression): the cache now holds the FULL-quality original;
+        // compress to the small upload size here so the repo/bandwidth stays light.
+        const uploadBlob = (await blobToUploadJpeg(rec.blob)) || rec.blob;
+        const b64 = await blobToBase64(uploadBlob);
         const res = await fetch(repoFileUrl(ref.slice(4)), {
           method: 'PUT', headers: headers(),
           body: JSON.stringify({ message: 'photo', content: b64, branch: getRepoCfg().branch })
