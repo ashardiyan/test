@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover" />
   <title>Al Rehman Electronics</title>
-  <meta name="theme-color" content="#f1f2f4" />
+  <meta name="theme-color" content="#101820" />
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
@@ -51,7 +51,9 @@
       background: linear-gradient(120deg, var(--bg1) 0%, var(--bg2) 60%, var(--bg3) 100%);
       color: var(--text);
       min-height: 100vh;
-    overscroll-behavior-y: none; /* Prevent pull-to-refresh on mobile */
+      /* Keep Android's top-edge system gestures responsive while containing
+         page overscroll so the PWA does not chain unwanted scroll actions. */
+      overscroll-behavior-y: contain;
     }
     body { display:flex; flex-direction:column; min-height:100vh; }
     .container { max-width:640px; margin:0 auto; padding:34px 12px 54px; width:100%; box-sizing:border-box; }
@@ -1097,6 +1099,24 @@
       .print-footer { margin-top:18px; }
     }
 
+    @supports not (height: 100dvh) {
+      @media (display-mode: standalone) {
+        html, body, #dealerApp { min-height:100vh; }
+      }
+    }
+
+    @media (display-mode: standalone) {
+      /* Android temporarily changes the available viewport when system bars /
+         the notification shade are pulled down. Dynamic viewport units keep
+         fixed app UI and the bottom navigation aligned to the visible screen. */
+      html, body {
+        min-height:100dvh;
+        overscroll-behavior-y:contain;
+      }
+      body { min-height:100dvh; }
+      #dealerApp { min-height:100dvh; }
+    }
+
     body.modal-open {
       overflow: hidden !important;
       position: fixed !important;
@@ -1109,7 +1129,7 @@
 
     @media (max-width:650px){
       html, body { font-size: 15.5px; }
-      .container{padding:10px 2vw 17px 2vw;}
+      .container{padding:calc(10px + env(safe-area-inset-top, 0px)) 2vw calc(17px + env(safe-area-inset-bottom, 0px)) 2vw;}
       .card{padding:.54rem .26rem 0.7rem .47rem;}
       .app-title{font-size:1.02rem;}
       
@@ -3279,10 +3299,13 @@
         name: "Al Rehman Electronics",
         short_name: "ARE",
         description: "Local-only dealer product listing (offline-first)",
-        start_url: "./index.html", 
+        start_url: "./index.html",
+        // Keep Android system bars visible to avoid immersive hide/reveal
+        // transitions when the user opens the notification shade.
+        display_override: ["standalone"],
         display: "standalone",
-        background_color: "#f1f2f4",
-        theme_color: "#4b5563",
+        background_color: "#101820",
+        theme_color: "#101820",
         icons: [{ src: imgIcon, sizes: "192x192", type: "image/png" }, { src: imgIcon, sizes: "512x512", type: "image/png" }]
       };
       const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
@@ -3294,7 +3317,7 @@
       })();
 
       const swScript = `
-        const CACHE_NAME = 'local-dealer-cache-v48';
+        const CACHE_NAME = 'local-dealer-cache-v52';
         const OFFLINE_URL = self.registration.scope.endsWith('/') ? self.registration.scope + 'index.html' : self.registration.scope + '/index.html';
         const FILES_TO_CACHE = [ OFFLINE_URL, './index.html' ];
         
