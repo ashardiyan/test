@@ -178,7 +178,75 @@
     #exportSelectedBtn:disabled { background:#333; color:#777; border-color:transparent; cursor:not-allowed;}
     
     #deleteSelectedBtn:disabled, #shareSelectedBtn:disabled { background: #333; color:#777; cursor: not-allowed; border-color:transparent;}
-    #selectAllCheckbox { accent-color: var(--accent2); margin-left:4px; margin-right:0; transform: scale(1.1); }
+    #selectAllCheckbox { accent-color: var(--accent2); margin:0; transform:none; }
+    .multi-select-top-row {
+      display:flex;
+      align-items:center;
+      justify-content:flex-start;
+      gap:8px;
+      width:100%;
+      flex:1 1 100%;
+      margin-bottom:4px;
+    }
+    .selection-action-btn {
+      min-height:38px;
+      box-sizing:border-box;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:7px;
+      padding:8px 12px;
+      background:#293544;
+      color:#eef3f8;
+      border:1px solid #46566b;
+      border-radius:var(--rounded-btn);
+      font-size:.88em;
+      font-weight:700;
+      line-height:1.2;
+      white-space:nowrap;
+      cursor:pointer;
+      user-select:none;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .selection-action-btn:hover:not(:disabled) {
+      background:#344457;
+      border-color:#60758f;
+    }
+    .selection-action-btn input[type="checkbox"] {
+      width:16px;
+      height:16px;
+      margin:0;
+      accent-color:var(--accent2);
+      cursor:pointer;
+      flex:0 0 auto;
+    }
+    .selection-action-btn:has(input[type="checkbox"]:checked) {
+      border-color:var(--accent2);
+      box-shadow:inset 0 0 0 1px rgba(6,182,212,.22);
+    }
+    .selection-action-btn:disabled,
+    .selection-action-btn:disabled:hover {
+      opacity:.48;
+      cursor:not-allowed;
+      background:#293544;
+      border-color:#46566b;
+    }
+    .multi-select-actions {
+      display:flex;
+      align-items:center;
+      gap:6px;
+      flex:1 1 100%;
+      width:100%;
+      margin-top:0;
+      order:1;
+    }
+    .multi-select-top-row {
+      order:2;
+    }
+    #selectedCountText {
+      order:3;
+      flex:1 1 100%;
+    }
 
     .product-list { margin:0; padding:0; list-style:none; }
 
@@ -1003,7 +1071,9 @@
       .prod-actions { gap:4px; flex:0 0 auto; }
       .prod-actions button { width:35px; height:35px; display:inline-flex; align-items:center; justify-content:center; background:#172437; border:1px solid #30425a; border-radius:9px; font-size:1.05em; padding:0; }
       #multiSelectControls { gap:8px; padding:10px; margin:8px 0 13px; border:1px solid #2b3c53; border-radius:12px; background:#182334; }
-      #multiSelectControls > div { width:100%; display:grid !important; grid-template-columns:1fr 1fr 1fr; gap:6px !important; }
+      #multiSelectControls > .multi-select-actions { width:100%; display:grid !important; grid-template-columns:1fr 1fr 1fr; gap:6px !important; }
+      #multiSelectControls .multi-select-top-row { display:flex !important; grid-template-columns:none; justify-content:flex-start; gap:7px; }
+      #multiSelectControls .selection-action-btn { min-height:36px; padding:8px 10px; font-size:.8em; }
       #multiSelectControls button { min-width:0; padding:10px 5px; font-size:.78em; white-space:nowrap; }
       #selectedCountText { margin-left:0 !important; }
       .mobile-bottom-nav { position:fixed; z-index:999; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(5,1fr); padding:7px 5px calc(7px + env(safe-area-inset-bottom)); background:rgba(15,23,36,.97); border-top:1px solid #2b3c53; box-shadow:0 -7px 24px #0005; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
@@ -2617,14 +2687,19 @@
           </div>
           
           <div id="multiSelectControls">
-            <label style="display:flex;align-items:center;gap:4px;margin-right:10px;">
-              <input type="checkbox" id="selectAllCheckbox" title="Select all" />
-              <span style="user-select:none;">Select all</span>
-            </label>
-            <div style="display:flex;gap:6px; flex-wrap:wrap;">
+            <div class="multi-select-actions">
                 <button type="button" id="shareSelectedBtn" disabled>📤 Share PDF</button>
                 <button type="button" id="exportSelectedBtn" disabled>💾 Export JSON</button>
                 <button type="button" id="deleteSelectedBtn" disabled>🗑️ Delete</button>
+            </div>
+            <div class="multi-select-top-row">
+              <label class="selection-action-btn" for="selectAllCheckbox">
+                <input type="checkbox" id="selectAllCheckbox" title="Select all visible products" />
+                <span>Select all</span>
+              </label>
+              <button type="button" class="selection-action-btn" id="clearSelectionBtn" title="Unselect every selected product" disabled>
+                <span aria-hidden="true">✖</span><span>Unselect all</span>
+              </button>
             </div>
             <span id="selectedCountText" style="color:var(--danger);font-weight:600;font-size:0.99em;margin-left:5px;"></span>
           </div>
@@ -3219,7 +3294,7 @@
       })();
 
       const swScript = `
-        const CACHE_NAME = 'local-dealer-cache-v45';
+        const CACHE_NAME = 'local-dealer-cache-v48';
         const OFFLINE_URL = self.registration.scope.endsWith('/') ? self.registration.scope + 'index.html' : self.registration.scope + '/index.html';
         const FILES_TO_CACHE = [ OFFLINE_URL, './index.html' ];
         
@@ -3381,6 +3456,21 @@
                 }
                 setTimeout(()=>{},10); 
                 return; 
+            }
+
+            // If products are selected, consume this Back press by clearing the
+            // entire selection instead of allowing the PWA/browser to close.
+            if (selectedProductIds && selectedProductIds.size > 0) {
+                selectedProductIds.clear();
+                selectionBackStateActive = false;
+                refreshProductList();
+                updateMultiSelectControls();
+                return;
+            }
+
+            if (skipNextSelectionPopState) {
+                skipNextSelectionPopState = false;
+                return;
             }
 
             if (activeCategoryFilter) {
@@ -3808,6 +3898,37 @@
     const noProductsElem = document.getElementById('noProducts');
     let products = [];
     let selectedProductIds = new Set();
+    // One browser-history checkpoint represents the whole current product selection.
+    // Mobile/PWA Back consumes this checkpoint and clears all selected products.
+    let selectionBackStateActive = false;
+    let skipNextSelectionPopState = false;
+
+    function ensureSelectionBackState() {
+      if (selectionBackStateActive) return;
+      try {
+        const currentState = history.state && typeof history.state === 'object' ? history.state : {};
+        history.pushState({ ...currentState, productSelection: true }, document.title, window.location.href);
+        selectionBackStateActive = true;
+      } catch (e) {}
+    }
+
+    function releaseSelectionBackStateIfEmpty() {
+      if (selectedProductIds.size !== 0 || !selectionBackStateActive) return;
+      try {
+        if (history.state && history.state.productSelection) {
+          selectionBackStateActive = false;
+          skipNextSelectionPopState = true;
+          history.back();
+        }
+      } catch (e) {}
+    }
+
+    function clearAllProductSelection() {
+      selectedProductIds.clear();
+      refreshProductList();
+      updateMultiSelectControls();
+      releaseSelectionBackStateIfEmpty();
+    }
     
     let currentFilteredProducts = []; 
     let activeCategoryFilter = null; 
@@ -4071,7 +4192,16 @@ async function saveProductsToDB(productsArray) {
 
     function escapeHTML(v) { if (typeof v !== "string") return v === undefined || v === null ? "" : String(v); return v.replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'" :'&#39;','"':'&quot;'}[c])); }
 
-    function handleCheckboxChange(productId, checked) { if (checked) selectedProductIds.add(productId); else selectedProductIds.delete(productId); updateMultiSelectControls(); }
+    function handleCheckboxChange(productId, checked) {
+      if (checked) {
+        if (selectedProductIds.size === 0) ensureSelectionBackState();
+        selectedProductIds.add(productId);
+      } else {
+        selectedProductIds.delete(productId);
+      }
+      updateMultiSelectControls();
+      releaseSelectionBackStateIfEmpty();
+    }
     
     function updateMultiSelectControls() {
       const multiSelectControls = document.getElementById('multiSelectControls');
@@ -4080,7 +4210,9 @@ async function saveProductsToDB(productsArray) {
       const exportSelectedBtn = document.getElementById('exportSelectedBtn');
       const selectedCountText = document.getElementById('selectedCountText');
       const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+      const clearSelectionBtn = document.getElementById('clearSelectionBtn');
       
+      if (clearSelectionBtn) clearSelectionBtn.disabled = selectedProductIds.size === 0;
       if (selectedProductIds.size > 0) { 
           multiSelectControls.classList.add('active'); 
           deleteSelectedBtn.disabled = false; 
@@ -4567,15 +4699,19 @@ async function saveProductsToDB(productsArray) {
       return li;
     }
 
-    document.getElementById("selectAllCheckbox").addEventListener("change", function() { 
-        if (this.checked) { 
-            currentFilteredProducts.forEach(prod => selectedProductIds.add(prod.id)); 
-        } else { 
-            currentFilteredProducts.forEach(prod => selectedProductIds.delete(prod.id)); 
-        } 
-        refreshProductList(); 
-        updateMultiSelectControls(); 
+    document.getElementById("selectAllCheckbox").addEventListener("change", function() {
+        if (this.checked) {
+            if (currentFilteredProducts.length && selectedProductIds.size === 0) ensureSelectionBackState();
+            currentFilteredProducts.forEach(prod => selectedProductIds.add(prod.id));
+        } else {
+            currentFilteredProducts.forEach(prod => selectedProductIds.delete(prod.id));
+        }
+        refreshProductList();
+        updateMultiSelectControls();
+        releaseSelectionBackStateIfEmpty();
     });
+
+    document.getElementById('clearSelectionBtn').addEventListener('click', clearAllProductSelection);
     
     document.getElementById("deleteSelectedBtn").onclick = function() { if (selectedProductIds.size === 0) return; if (!confirm(`Are you sure you want to delete ${selectedProductIds.size} selected item(s)?`)) return; 
         // FIX (audit consistency): single delete logs to the audit trail but bulk
@@ -4586,7 +4722,7 @@ async function saveProductsToDB(productsArray) {
             queueLog({ id: genLogId(), ts, device, productId: id, productName: (prod && prod.name) || '', action: 'delete', field: '', oldVal: '', newVal: '' });
             recordProductDeletion(id); 
         }); 
-        products = products.filter(p => !selectedProductIds.has(p.id)); selectedProductIds.clear(); saveProducts(); updateMultiSelectControls(); };
+        products = products.filter(p => !selectedProductIds.has(p.id)); selectedProductIds.clear(); saveProducts(); updateMultiSelectControls(); releaseSelectionBackStateIfEmpty(); };
 
     document.getElementById("shareSelectedBtn").onclick = function() {
         if (selectedProductIds.size === 0) return;
@@ -4859,6 +4995,7 @@ async function saveProductsToDB(productsArray) {
       if (typeof cloudPushDebounced === 'function') cloudPushDebounced();
       selectedProductIds.clear();
       updateMultiSelectControls();
+      releaseSelectionBackStateIfEmpty();
     }
 
     document.getElementById('hiddenImport').onchange = async function (e) {
