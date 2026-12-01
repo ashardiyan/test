@@ -1423,6 +1423,674 @@
   color:#f4f7fb !important;
 }
 </style>
+<style id="unifiedModalAndKeyboardFix">
+/* Unified mobile modal system: all popups open centered, not as bottom sheets */
+@media (max-width: 760px) {
+  .modal-backdrop:not(.hide) {
+    position: fixed !important; inset: 0 !important;
+    display: flex !important; align-items: center !important; justify-content: center !important;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) !important;
+    overflow-x: hidden !important; overflow-y: auto !important;
+    box-sizing: border-box !important; -webkit-overflow-scrolling: touch !important;
+  }
+  .modal-backdrop:not(.hide) > .modal {
+    position: relative !important; flex: 0 1 auto !important;
+    width: 100% !important; min-width: 0 !important; max-width: 560px !important;
+    height: auto !important;
+    max-height: calc(var(--app-visible-height, 100dvh) - 24px) !important;
+    margin: auto !important; overflow-x: hidden !important; overflow-y: auto !important;
+    overscroll-behavior: contain !important; -webkit-overflow-scrolling: touch !important;
+    box-sizing: border-box !important; border-radius: 16px !important;
+    padding: 48px 16px 18px !important;
+    scroll-padding-top: 18px !important; scroll-padding-bottom: 190px !important;
+  }
+  .modal-backdrop:not(.hide) > .modal .modal-close {
+    position: absolute !important; top: 12px !important; right: 14px !important;
+  }
+  .modal-backdrop:not(.hide) > .modal h3 { margin-top: 0 !important; }
+  #productModalBackdrop:not(.hide) { align-items: center !important; }
+  #productModal {
+    width: 100% !important; max-width: 560px !important; height: auto !important;
+    max-height: calc(var(--app-visible-height, 100dvh) - 24px) !important;
+    overflow-y: auto !important; padding: 48px 16px 24px !important;
+    border-radius: 16px !important; margin: auto !important;
+  }
+  #productModal input, #productModal textarea, #productModal select,
+  #productModal .input-with-scan {
+    scroll-margin-top: 18px !important; scroll-margin-bottom: 190px !important;
+  }
+  #detailModal { max-height: calc(var(--app-visible-height, 100dvh) - 24px) !important; }
+}
+@media (min-width: 761px) {
+  .modal-backdrop:not(.hide) { align-items: center !important; justify-content: center !important; }
+}
+</style>
+<style id="globalDarkPopupThemeFix">
+/* One consistent charcoal surface and readable light text across all dialogs/popups.
+   This overrides the older light-theme rules that were turning some modals pale. */
+:root {
+  --popup-bg: #303b49;
+  --popup-panel: #202a36;
+  --popup-panel-raised: #3b4857;
+  --popup-border: #586575;
+  --popup-text: #f3f6fa;
+  --popup-muted: #c5d0dc;
+}
+.modal-backdrop:not(.hide) > .modal,
+.modal-backdrop:not(.hide) > [role="dialog"],
+.modal,
+#login-modal,
+#cloud-gate-modal {
+  background: #303b49 !important;
+  background-color: #303b49 !important;
+  color: #f3f6fa !important;
+  border: 1px solid #586575 !important;
+  color-scheme: dark;
+}
+.modal h1, .modal h2, .modal h3, .modal h4, .modal h5, .modal h6,
+.modal p, .modal label, .modal span, .modal strong, .modal b,
+.modal small, .modal div, .modal li, .modal td, .modal th,
+#login-modal *, #cloud-gate-modal * {
+  color: #f3f6fa;
+}
+.modal .modal-close {
+  color: #f3f6fa !important;
+  background: transparent !important;
+}
+.modal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.modal select, .modal textarea,
+#login-modal input, #cloud-gate-modal input,
+#login-modal select, #cloud-gate-modal select,
+#login-modal textarea, #cloud-gate-modal textarea {
+  background: #202a36 !important;
+  background-color: #202a36 !important;
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  border: 1px solid #657386 !important;
+  color-scheme: dark;
+}
+.modal input::placeholder, .modal textarea::placeholder,
+#login-modal input::placeholder, #cloud-gate-modal input::placeholder,
+#login-modal textarea::placeholder, #cloud-gate-modal textarea::placeholder {
+  color: #b9c5d2 !important;
+  -webkit-text-fill-color: #b9c5d2 !important;
+  opacity: 1 !important;
+}
+.modal select option,
+#login-modal select option, #cloud-gate-modal select option {
+  background: #202a36 !important;
+  color: #f3f6fa !important;
+}
+.modal .history-item, .modal .khata-row,
+.modal .share-option-row, .modal .log-row,
+.modal .product-option, .modal .detail-section,
+.modal .summary-tile {
+  background: #202a36 !important;
+  color: #f3f6fa !important;
+  border-color: #4a5868 !important;
+}
+.modal .history-meta, .modal .prod-details,
+.modal .summary-label, .modal .muted,
+.modal [class*="muted"], .modal [class*="hint"],
+.modal [class*="description"] {
+  color: #c5d0dc !important;
+}
+/* Preserve status and action meaning where the app uses semantic colors. */
+.modal .error, .modal [class*="error"] { color: #ffb1b8 !important; }
+.modal .history-profit, .modal .success, .modal [class*="success"] { color: #9af0c0 !important; }
+.modal .warning, .modal [class*="warning"] { color: #ffd28a !important; }
+.modal .log-badge.edit { color: #b8d0ff !important; }
+.modal .log-badge.sale { color: #9af0c0 !important; }
+.modal .log-badge.delete { color: #ffb1b8 !important; }
+.modal .log-badge.create { color: #dbe4ee !important; }
+/* Keep buttons readable and avoid inherited pale text/background combinations. */
+.modal button:not(.modal-close) {
+  color: #f3f6fa;
+}
+.modal button.cancel {
+  color: #ffb1b8 !important;
+}
+#productModal, #detailModal, #shareModal, #deleteModal,
+#quickSellModal, #historyModal, #khataModal, #khataDetailModal,
+#statsModal, #logsModal, #settingsModal, #categoryModal {
+  background: #303b49 !important;
+  color: #f3f6fa !important;
+  border-color: #586575 !important;
+}
+</style>
+<style id="loginAndProductDetailTextContrastFix">
+/* Dealer Login: inline accent/muted colors were too dark on the charcoal dialog */
+#login-modal .login-dialog,
+#login-modal .login-dialog * {
+  color: #f3f6fa !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+#login-modal .login-dialog h3,
+#login-modal .login-dialog label,
+#login-modal .login-dialog .keep-logged-toggle,
+#login-modal .login-dialog .keep-logged-toggle span {
+  color: #f8fafc !important;
+}
+#login-modal #loginFootNote,
+#login-modal #timeoutNotice,
+#login-modal #skipSecurityBtn,
+#login-modal #forgotBtn {
+  color: #cbd5df !important;
+}
+#login-modal #login-error {
+  color: #ffb1b8 !important;
+}
+#login-modal #loginPIN {
+  background: #202a36 !important;
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  border-color: #748394 !important;
+}
+#login-modal #loginPIN::placeholder {
+  color: #bdc8d4 !important;
+  -webkit-text-fill-color: #bdc8d4 !important;
+  opacity: 1 !important;
+}
+#login-modal #loginBtn,
+#login-modal #biometricUnlockBtn {
+  color: #ffffff !important;
+}
+#login-modal #showLoginPINBtn,
+#login-modal #showLoginPINBtnIcon {
+  color: #f3f6fa !important;
+}
+
+/* Shared database sign-in popup follows the same readable text treatment */
+#cloud-gate-modal .login-dialog,
+#cloud-gate-modal .login-dialog * {
+  color: #f3f6fa !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+#cloud-gate-modal #cloudGateSub,
+#cloud-gate-modal #cloudGateLoading,
+#cloud-gate-modal small,
+#cloud-gate-modal #cloudGateForm > div[style*="font-size"] {
+  color: #cbd5df !important;
+}
+#cloud-gate-modal .error { color: #ffb1b8 !important; }
+
+/* Product Details: names, barcode, category, stock, prices and notes */
+#detailModal h3 {
+  color: #f8fafc !important;
+  opacity: 1 !important;
+}
+#detailModalBody,
+#detailModalBody *:not(svg):not(path) {
+  color: #f3f6fa !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+#detailModalBody ul li,
+#detailModalBody ul li b {
+  color: #f8fafc !important;
+}
+#detailModalBody ul li span {
+  color: #e5edf5 !important;
+  -webkit-text-fill-color: #e5edf5 !important;
+}
+#detailModalBody ul li span b {
+  color: #ffffff !important;
+}
+#detailModalBody ul li span[style*="text-muted"] {
+  color: #cbd5df !important;
+  -webkit-text-fill-color: #cbd5df !important;
+}
+#detailModalBody > div:not(.detail-gallery) {
+  color: #e5edf5 !important;
+  -webkit-text-fill-color: #e5edf5 !important;
+}
+#detailModalBody #detailCostToggle {
+  color: #f3f6fa !important;
+  background: #202a36 !important;
+  border-color: #657386 !important;
+}
+#detailModalBody input,
+#detailModalBody textarea,
+#detailModalBody select {
+  background: #202a36 !important;
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+}
+</style>
+<style id="screenSpecificPopupContrastFix">
+/* Fix the specific dialogs shown in the latest mobile screenshots.
+   Older light-grey theme declarations and inline muted text colors were winning
+   over the general popup theme. These scoped rules override both. */
+
+/* Shared titles and dialog copy */
+#quickSellModal h3, #settingsModal h3, #logsModal h3, #categoryModal h3 {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+#quickSellModal *, #settingsModal *, #logsModal *, #categoryModal * {
+  text-shadow: none !important;
+}
+
+/* Quick Sell dialog */
+#quickSellModal,
+#quickSellModal label,
+#quickSellModal #quickSellName,
+#quickSellModal .modal-btnbar,
+#quickSellModal .modal-btnbar * {
+  color: #f3f6fa !important;
+  -webkit-text-fill-color: #f3f6fa !important;
+  opacity: 1 !important;
+}
+#quickSellModal label {
+  display: block !important;
+  font-weight: 600 !important;
+  color: #d9e2ec !important;
+}
+#quickSellModal #quickSellName {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+#quickSellModal input {
+  background: #202a36 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border: 1px solid #68788a !important;
+}
+#quickSellModal input::placeholder {
+  color: #bdc8d4 !important;
+  -webkit-text-fill-color: #bdc8d4 !important;
+  opacity: 1 !important;
+}
+#quickSellModal .modal-close { color: #f8fafc !important; }
+
+/* Settings dialog: make the descriptions/help copy readable, not just headings */
+#settingsModal,
+#settingsModal h3,
+#settingsModal label,
+#settingsModal p,
+#settingsModal span,
+#settingsModal small,
+#settingsModal strong,
+#settingsModal b,
+#settingsModal div,
+#settingsModal li {
+  color: #f1f5f9 !important;
+  -webkit-text-fill-color: #f1f5f9 !important;
+  opacity: 1 !important;
+}
+#settingsModal .modal-close { color: #f8fafc !important; }
+#settingsModal [style*="text-muted"],
+#settingsModal [style*="var(--text-muted)"],
+#settingsModal .muted,
+#settingsModal .hint,
+#settingsModal .description,
+#settingsModal #noSecurityNote {
+  color: #c5d0dc !important;
+  -webkit-text-fill-color: #c5d0dc !important;
+  opacity: 1 !important;
+}
+#settingsModal input:not([type="checkbox"]):not([type="radio"]),
+#settingsModal select,
+#settingsModal textarea {
+  background: #202a36 !important;
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  border-color: #68788a !important;
+}
+#settingsModal input::placeholder,
+#settingsModal textarea::placeholder {
+  color: #bdc8d4 !important;
+  -webkit-text-fill-color: #bdc8d4 !important;
+  opacity: 1 !important;
+}
+#settingsModal hr { background: #596777 !important; }
+
+/* Activity Logs dialog: title, help line, dates, action text and rows */
+#logsModal,
+#logsModal h3,
+#logsModal p,
+#logsModal label,
+#logsModal span,
+#logsModal small,
+#logsModal strong,
+#logsModal b,
+#logsModal div,
+#logsModal li {
+  color: #f1f5f9 !important;
+  -webkit-text-fill-color: #f1f5f9 !important;
+  opacity: 1 !important;
+}
+#logsModal .modal-close { color: #f8fafc !important; }
+#logsModal [style*="text-muted"],
+#logsModal .log-meta,
+#logsModal .log-date,
+#logsModal .log-time,
+#logsModal .log-device,
+#logsModal .history-meta {
+  color: #c5d0dc !important;
+  -webkit-text-fill-color: #c5d0dc !important;
+  opacity: 1 !important;
+}
+#logsModal #logsSearch,
+#logsModal #logsFilter {
+  background: #202a36 !important;
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  border-color: #68788a !important;
+}
+#logsModal #logsSearch::placeholder {
+  color: #bdc8d4 !important;
+  -webkit-text-fill-color: #bdc8d4 !important;
+}
+#logsModal .log-row {
+  background: #202a36 !important;
+  border-color: #4a5868 !important;
+  color: #f1f5f9 !important;
+}
+#logsModal .log-badge {
+  -webkit-text-fill-color: currentColor !important;
+  opacity: 1 !important;
+}
+#logsModal .log-badge.edit { background: #26364d !important; color: #b8d0ff !important; }
+#logsModal .log-badge.sale { background: #1c3a2a !important; color: #9af0c0 !important; }
+#logsModal .log-badge.create { background: #303b49 !important; color: #dbe4ee !important; }
+#logsModal .log-badge.delete { background: #3a2326 !important; color: #ffb1b8 !important; }
+#logsModal .log-old { color: #c5d0dc !important; }
+#logsModal .log-new { color: #9af0c0 !important; }
+
+/* Category picker: undo the leftover light-grey tile override */
+#categoryModal,
+#categoryModal h3,
+#categoryModal .category-grid {
+  color: #f3f6fa !important;
+}
+#categoryModal .category-item-btn,
+#categoryModal .category-item-btn:visited {
+  background: #202a36 !important;
+  background-color: #202a36 !important;
+  color: #f3f6fa !important;
+  -webkit-text-fill-color: #f3f6fa !important;
+  border: 1px solid #526174 !important;
+  box-shadow: none !important;
+}
+#categoryModal .category-item-btn *,
+#categoryModal .category-item-btn span {
+  color: #f3f6fa !important;
+  -webkit-text-fill-color: #f3f6fa !important;
+}
+#categoryModal .category-item-btn:hover {
+  background: #354354 !important;
+  border-color: #8496aa !important;
+}
+#categoryModal .category-item-btn.active {
+  background: #48596c !important;
+  color: #ffffff !important;
+  border-color: #a8b8ca !important;
+}
+#categoryModal .category-item-btn.active * {
+  color: #ffffff !important;
+}
+
+/* Apply the muted label color only after the general light-text rules above. */
+#quickSellModal .error,
+#settingsModal .error,
+#logsModal .error,
+#categoryModal .error {
+  color: #ffb1b8 !important;
+  -webkit-text-fill-color: #ffb1b8 !important;
+}
+</style>
+<style id="productEditorContrastAndKeyboardFix">
+/* Product editor: clear text contrast */
+#productModal {
+  background: #303b49 !important;
+  color: #f3f6fa !important;
+  border: 1px solid #586575 !important;
+}
+#productModal #modalTitle {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  opacity: 1 !important;
+  font-weight: 800 !important;
+}
+#productModal label,
+#productModal .modal-file-label,
+#productModal .modal-file-label span,
+#productModal .input-with-scan,
+#productModal #imageCompressMsg {
+  color: #d7e0ea !important;
+  -webkit-text-fill-color: #d7e0ea !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+#productModal label {
+  display: block !important;
+  font-weight: 650 !important;
+  margin-top: 7px !important;
+  margin-bottom: 5px !important;
+}
+#productModal #modalError {
+  color: #ffb1b8 !important;
+  -webkit-text-fill-color: #ffb1b8 !important;
+}
+#productModal input:not([type="file"]):not([type="checkbox"]),
+#productModal textarea,
+#productModal select {
+  background: #202a36 !important;
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  border: 1px solid #68788a !important;
+  opacity: 1 !important;
+}
+#productModal input::placeholder,
+#productModal textarea::placeholder {
+  color: #b9c5d2 !important;
+  -webkit-text-fill-color: #b9c5d2 !important;
+  opacity: 1 !important;
+}
+#productModal .scan-btn-modal,
+#productModal .modal-close {
+  color: #f8fafc !important;
+}
+#productModal .modal-file-upload-btn,
+#productModal .modal-file-upload-btn *,
+#productModal #uploadBtnText,
+#productModal #cameraBtnText {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+#productModal .modal-file-upload-btn {
+  background: #465464 !important;
+  border: 1px solid #697b8e !important;
+}
+#productModal .modal-file-upload-btn:active {
+  background: #536579 !important;
+}
+#productModal .modal-btnbar button {
+  min-height: 42px !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+#productModal .modal-btnbar .cancel {
+  background: #465464 !important;
+  border: 1px solid #718196 !important;
+}
+#productModal #saveProductBtn {
+  background: linear-gradient(135deg, #596b7d, #344354) !important;
+  border: 1px solid #718196 !important;
+}
+#productModal #prodPhotoList,
+#productModal #prodPhotoList * {
+  color: #f3f6fa !important;
+}
+#productModal #prodPhotoList img {
+  border: 1px solid #697b8e !important;
+}
+#productModal #imageCompressMsg {
+  color: #c5d0dc !important;
+}
+
+/* Remove conflicting legacy full-screen / oversized top-padding rules.
+   The editor stays centered when closed-keyboard and becomes scrollable when open. */
+@media (max-width: 760px) {
+  #productModalBackdrop:not(.hide) {
+    position: fixed !important;
+    inset: 0 !important;
+    width: auto !important;
+    height: var(--product-visual-height, 100dvh) !important;
+    min-height: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+    padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)) !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #productModalBackdrop:not(.hide) #productModal {
+    position: relative !important;
+    display: flex !important;
+    flex: 0 1 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 560px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: calc(var(--product-visual-height, 100dvh) - 16px) !important;
+    margin: auto !important;
+    padding: 48px 14px 16px !important;
+    border-radius: 16px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    box-sizing: border-box !important;
+    scroll-padding-top: 16px !important;
+    scroll-padding-bottom: 28px !important;
+  }
+  #productModal > * {
+    flex-shrink: 0 !important;
+  }
+  #productModal #modalTitle {
+    margin: 0 24px 12px !important;
+    padding: 0 !important;
+    font-size: 1.12rem !important;
+    line-height: 1.25 !important;
+  }
+  #productModal .modal-close {
+    top: 10px !important;
+    right: 12px !important;
+    z-index: 20 !important;
+  }
+  #productModal input:not([type="file"]):not([type="checkbox"]),
+  #productModal textarea,
+  #productModal select {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 42px !important;
+    margin-top: 0 !important;
+    margin-bottom: 8px !important;
+    box-sizing: border-box !important;
+    scroll-margin-top: 16px !important;
+    scroll-margin-bottom: 30px !important;
+  }
+  #productModal .input-with-scan {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  #productModal .input-with-scan input {
+    min-width: 0 !important;
+  }
+  #productModal textarea {
+    min-height: 66px !important;
+    resize: vertical !important;
+  }
+  #productModal .modal-file-label {
+    display: block !important;
+    margin: 10px 0 7px !important;
+    overflow-wrap: anywhere !important;
+  }
+  #productModal .modal-file-upload-wrap {
+    display: flex !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+  #productModal .modal-file-upload-btn {
+    min-width: 0 !important;
+    min-height: 42px !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+  }
+  #productModal #prodPhotoList {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    max-width: 100% !important;
+    margin-top: 9px !important;
+  }
+  #productModal .modal-btnbar {
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: 9px !important;
+    width: 100% !important;
+    margin-top: 14px !important;
+    padding-bottom: max(2px, env(safe-area-inset-bottom)) !important;
+  }
+  #productModal .modal-btnbar button {
+    min-width: 86px !important;
+  }
+  #productModal #imageCompressMsg {
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  /* When the keyboard reduces the viewport, use the full reduced height.
+     The form itself scrolls, rather than hiding the Notes/Photos/Save controls. */
+  #productModalBackdrop.keyboard-open {
+    align-items: flex-start !important;
+    padding-top: 6px !important;
+  }
+  #productModalBackdrop.keyboard-open #productModal {
+    max-height: calc(var(--product-visual-height, 100dvh) - 12px) !important;
+    margin: 0 auto !important;
+  }
+}
+</style>
+<style id="productEditorSafeScrollLayout">
+@media (max-width: 760px) {
+  #productModalBackdrop:not(.hide) {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #productModalBackdrop:not(.hide) #productModal {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 20px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    flex: 0 1 auto !important;
+  }
+  #productModalBackdrop:not(.hide) #productModal input,
+  #productModalBackdrop:not(.hide) #productModal textarea,
+  #productModalBackdrop:not(.hide) #productModal select {
+    scroll-margin: 14px 0 !important;
+  }
+}
+</style>
 </head>
 <body>
   <div id="printableArea"></div>
@@ -4779,7 +5447,11 @@ async function saveProductsToDB(productsArray) {
       updatePhotoPreviewUI();
       productModalBackdrop.classList.remove('hide');
       if (!document.body.classList.contains('modal-open')) { document.body.dataset.scrollY = window.scrollY; document.body.style.top = `-${window.scrollY}px`; document.body.classList.add('modal-open'); }
-      setTimeout(()=>prodName.focus(),150);
+      // Avoid opening the mobile keyboard automatically when the editor appears.
+      // On desktop, focus the first field for convenient keyboard entry.
+      if (window.matchMedia && window.matchMedia('(min-width: 761px)').matches) {
+        try { prodName.focus({ preventScroll: true }); } catch (e) { prodName.focus(); }
+      }
       firstSubmitAttempt = true;
     }
 
@@ -6421,31 +7093,6 @@ const EMBEDDED_CLOUD = { owner: "", repo: "", branch: "main", path: "products.js
 })();
 </script>
 
-<script>
-/* Keep focused Add/Edit fields visible above the on-screen keyboard. */
-(function keepProductFieldsVisibleOnKeyboard() {
-  const form = document.getElementById('productModal');
-  const backdrop = document.getElementById('productModalBackdrop');
-  if (!form || !backdrop) return;
-  function revealField(target) {
-    if (!target || !form.contains(target)) return;
-    window.setTimeout(() => {
-      try { target.scrollIntoView({ block:'nearest', behavior:'smooth' }); } catch(e) {}
-      const rect = target.getBoundingClientRect();
-      const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-      if (rect.bottom > viewportHeight - 18) form.scrollTop += rect.bottom - viewportHeight + 36;
-      else if (rect.top < 12) form.scrollTop -= 12 - rect.top;
-    }, 260);
-  }
-  form.addEventListener('focusin', e => revealField(e.target));
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', () => {
-      const active = document.activeElement;
-      if (active && form.contains(active)) revealField(active);
-    });
-  }
-})();
-</script>
 
 <style id="khataTextContrastFix">
 /* Force readable text throughout both Khata/Udhaar modals.
@@ -6797,5 +7444,59 @@ const EMBEDDED_CLOUD = { owner: "", repo: "", branch: "main", path: "products.js
   }
 }
 </style>
+
+<script id="productEditorSafeKeyboardScroll">
+(function () {
+  const form = document.getElementById('productModal');
+  const backdrop = document.getElementById('productModalBackdrop');
+  const viewport = window.visualViewport;
+  if (!form || !backdrop) return;
+
+  let pending = false;
+
+  function isOpen() {
+    return !backdrop.classList.contains('hide');
+  }
+
+  function scrollActiveFieldIntoView() {
+    pending = false;
+    if (!isOpen()) return;
+
+    const field = document.activeElement;
+    if (!field || !form.contains(field) || !field.matches ||
+        !field.matches('input:not([type="file"]), textarea, select')) return;
+
+    const rect = field.getBoundingClientRect();
+    const formRect = form.getBoundingClientRect();
+    const viewTop = viewport ? viewport.offsetTop : 0;
+    const viewBottom = viewTop + (viewport ? viewport.height : window.innerHeight);
+
+    const visibleTop = Math.max(formRect.top + 44, viewTop + 8);
+    const visibleBottom = Math.min(formRect.bottom, viewBottom) - 16;
+
+    if (rect.bottom > visibleBottom) {
+      form.scrollTop += rect.bottom - visibleBottom + 18;
+    } else if (rect.top < visibleTop) {
+      form.scrollTop -= visibleTop - rect.top + 12;
+    }
+  }
+
+  function scheduleScroll() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(scrollActiveFieldIntoView);
+  }
+
+  form.addEventListener('focusin', function (event) {
+    if (event.target && form.contains(event.target)) {
+      window.setTimeout(scheduleScroll, 180);
+    }
+  });
+
+  if (viewport) {
+    viewport.addEventListener('resize', scheduleScroll, { passive: true });
+  }
+})();
+</script>
 </body>
 </html>
