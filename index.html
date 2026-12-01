@@ -15,8 +15,10 @@
   <link rel="icon" type="image/png" sizes="192x192" href="https://raw.githubusercontent.com/ashardiyan/test/efd9e9135d6395b4c43b3588307488dfd7107fba/icons/ARE.png?v=2">
   <link rel="apple-touch-icon" type="image/png" sizes="192x192" href="https://raw.githubusercontent.com/ashardiyan/test/efd9e9135d6395b4c43b3588307488dfd7107fba/icons/ARE.png?v=2">
 
-<style>
-    :root {
+<style id="appStyles">
+
+/* ===== CSS section 1: baseStyles ===== */
+:root {
       /* Premium light-grey and graphite palette */
       --bg1: #f1f2f4;
       --bg2: #ffffff;
@@ -1250,9 +1252,9 @@
     #multiSelectControls #selectAllCheckbox {
       accent-color: #d7dde4 !important;
     }
-</style>
 
-<style id="sharePdfContrastFix">
+
+/* ===== CSS section 2: sharePdfContrastFix ===== */
 /* Share Product PDF modal: enforce readable contrast across every control */
 #shareModal {
   background: linear-gradient(145deg, #46515e 0%, #303a46 100%) !important;
@@ -1304,8 +1306,9 @@
 #shareModal #generatePdfBtn {
   color: #ffffff !important;
 }
-</style>
-<style id="salesHistoryContrastFix">
+
+
+/* ===== CSS section 3: salesHistoryContrastFix ===== */
 /* Sales History modal: readable text on the charcoal theme */
 #historyModal {
   background: linear-gradient(145deg,#46515e 0%,#303a46 100%) !important;
@@ -1371,8 +1374,9 @@
   #historyModal { width: calc(100vw - 24px) !important; max-height: 86dvh !important; }
   #historyModal #historyList { max-height: 68dvh !important; }
 }
-</style>
-<style id="modalKeyboardAndDetailContrastFix">
+
+
+/* ===== CSS section 4: modalKeyboardAndDetailContrastFix ===== */
 /* Product add/edit modal: keep fields reachable while the mobile keyboard is open */
 @media (max-width: 760px) {
   #productModalBackdrop {
@@ -1422,8 +1426,9 @@
 #detailModalBody [class*="note"] {
   color:#f4f7fb !important;
 }
-</style>
-<style id="unifiedModalAndKeyboardFix">
+
+
+/* ===== CSS section 5: unifiedModalAndKeyboardFix ===== */
 /* Unified mobile modal system: all popups open centered, not as bottom sheets */
 @media (max-width: 760px) {
   .modal-backdrop:not(.hide) {
@@ -1464,8 +1469,9 @@
 @media (min-width: 761px) {
   .modal-backdrop:not(.hide) { align-items: center !important; justify-content: center !important; }
 }
-</style>
-<style id="globalDarkPopupThemeFix">
+
+
+/* ===== CSS section 6: globalDarkPopupThemeFix ===== */
 /* One consistent charcoal surface and readable light text across all dialogs/popups.
    This overrides the older light-theme rules that were turning some modals pale. */
 :root {
@@ -1557,8 +1563,9 @@
   color: #f3f6fa !important;
   border-color: #586575 !important;
 }
-</style>
-<style id="loginAndProductDetailTextContrastFix">
+
+
+/* ===== CSS section 7: loginAndProductDetailTextContrastFix ===== */
 /* Dealer Login: inline accent/muted colors were too dark on the charcoal dialog */
 #login-modal .login-dialog,
 #login-modal .login-dialog * {
@@ -1658,8 +1665,9 @@
   color: #f8fafc !important;
   -webkit-text-fill-color: #f8fafc !important;
 }
-</style>
-<style id="screenSpecificPopupContrastFix">
+
+
+/* ===== CSS section 8: screenSpecificPopupContrastFix ===== */
 /* Fix the specific dialogs shown in the latest mobile screenshots.
    Older light-grey theme declarations and inline muted text colors were winning
    over the general popup theme. These scoped rules override both. */
@@ -1843,8 +1851,9 @@
   color: #ffb1b8 !important;
   -webkit-text-fill-color: #ffb1b8 !important;
 }
-</style>
-<style id="productEditorContrastAndKeyboardFix">
+
+
+/* ===== CSS section 9: productEditorContrastAndKeyboardFix ===== */
 /* Product editor: clear text contrast */
 #productModal {
   background: #303b49 !important;
@@ -2063,8 +2072,9 @@
     margin: 0 auto !important;
   }
 }
-</style>
-<style id="productEditorSafeScrollLayout">
+
+
+/* ===== CSS section 10: productEditorSafeScrollLayout ===== */
 @media (max-width: 760px) {
   #productModalBackdrop:not(.hide) {
     display: flex !important;
@@ -2090,7 +2100,369 @@
     scroll-margin: 14px 0 !important;
   }
 }
+
+
+/* ===== CSS section 11: khataTextContrastFix ===== */
+/* Force readable text throughout both Khata/Udhaar modals.
+   The app has a global .modal text rule, so scope this override by modal ID. */
+#khataModal *,
+#khataDetailModal * {
+  color: #f3f6fa !important;
+}
+#khataModal,
+#khataDetailModal,
+#khataModal .khata-row,
+#khataDetailModal .history-item {
+  color: #f3f6fa !important;
+}
+#khataModal .khata-row,
+#khataDetailModal .history-item {
+  background: #202a36 !important;
+  border: 1px solid #4a5868 !important;
+  border-radius: 10px !important;
+}
+#khataModal .khata-row { border-left: 3px solid #91a4b8 !important; }
+#khataModal input,
+#khataDetailModal input,
+#khataModal textarea,
+#khataDetailModal textarea {
+  color: #f3f6fa !important;
+  caret-color: #f3f6fa !important;
+}
+#khataModal input::placeholder,
+#khataDetailModal input::placeholder,
+#khataModal textarea::placeholder,
+#khataDetailModal textarea::placeholder {
+  color: #aebbc9 !important;
+  opacity: 1 !important;
+}
+/* Keep balance and transaction types visually distinct. */
+#khataModal #khataTotalAmt,
+#khataDetailModal #khataDetailBalance {
+  color: #ffd28a !important;
+}
+#khataDetailModal .history-item > div:first-child > div:first-child {
+  color: #ffd28a !important;
+}
+#khataModal #khataAddBtn,
+#khataDetailModal #khataCreditBtn {
+  color: #ffd28a !important;
+}
+#khataDetailModal #khataPaymentBtn {
+  color: #9af0c0 !important;
+}
+#khataDetailModal #khataWhatsAppBtn {
+  color: #9af0c0 !important;
+}
+#khataDetailModal #khataDeleteCustomerBtn,
+#khataModal #closeKhataBtn,
+#khataDetailModal #closeKhataDetailBtn,
+#khataModal .history-delete-btn,
+#khataDetailModal .history-delete-btn {
+  color: #ffb1b8 !important;
+}
+#khataModal .error,
+#khataDetailModal .error {
+  color: #ffb1b8 !important;
+}
+
+/* Direct styling for the Udhaar transaction ledger rows */
+#khataDetailModal #khataTxnList .khata-transaction-row,
+#khataDetailModal #khataTxnList .khata-transaction-row * {
+  color: #f3f6fa !important;
+}
+#khataDetailModal #khataTxnList .khata-transaction-type { font-weight: 700 !important; }
+#khataDetailModal #khataTxnList .khata-transaction-type:first-child { color: #ffd28a !important; }
+#khataDetailModal #khataTxnList .khata-transaction-meta,
+#khataDetailModal #khataTxnList .khata-transaction-note { color: #cbd5df !important; }
+#khataDetailModal #khataTxnList .khata-transaction-amount { color: #f8fafc !important; }
+#khataDetailModal #khataTxnList .history-delete-btn { color: #ffb1b8 !important; }
+
+
+/* ===== CSS section 12: mainProductActionTransparentFix ===== */
+/* Main product page: remove button fills from Edit and Share actions */
+.prod-card .prod-actions button,
+.product-card .prod-actions button,
+.prod-actions button[data-action="edit"],
+.prod-actions button[data-action="share"],
+.prod-actions .edit-btn,
+.prod-actions .share-btn {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+/* Keep hover feedback subtle without restoring a solid button background. */
+.prod-card .prod-actions button:hover,
+.product-card .prod-actions button:hover,
+.prod-actions button[data-action="edit"]:hover,
+.prod-actions button[data-action="share"]:hover,
+.prod-actions .edit-btn:hover,
+.prod-actions .share-btn:hover {
+  background: rgba(255,255,255,.07) !important;
+  box-shadow: none !important;
+}
+/* Sales-history cross: transparent background and no red box. */
+#historyModal .history-delete-btn,
+#historyModal .history-delete-btn:hover,
+#historyModal .history-delete-btn:active {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #ffb1b8 !important;
+}
+
+
+/* ===== CSS section 13: khataMainModalLayoutFix ===== */
+/* Customer Khata main screen: consistent charcoal theme and visible form hints */
+#khataModal {
+  background: #303b49 !important;
+  color: #f3f6fa !important;
+  border: 1px solid #586575 !important;
+}
+#khataModal h3,
+#khataModal #khataTotalBar,
+#khataModal #khataTotalBar span {
+  color: #f3f6fa !important;
+}
+#khataModal #khataTotalBar {
+  background: #3b4857 !important;
+  border: 1px solid #536273 !important;
+}
+#khataModal #khataTotalAmt {
+  color: #ffd28a !important;
+}
+#khataModal #khataNewName,
+#khataModal #khataNewPhone,
+#khataModal #khataNewAmount {
+  min-width: 0 !important;
+  min-height: 44px !important;
+  padding: 10px 12px !important;
+  box-sizing: border-box !important;
+  background: #202a36 !important;
+  color: #f8fafc !important;
+  border: 1px solid #647386 !important;
+  border-radius: 9px !important;
+  font-size: 14px !important;
+  opacity: 1 !important;
+}
+#khataModal #khataNewName::placeholder,
+#khataModal #khataNewPhone::placeholder,
+#khataModal #khataNewAmount::placeholder {
+  color: #c4ced9 !important;
+  -webkit-text-fill-color: #c4ced9 !important;
+  opacity: 1 !important;
+}
+#khataModal #khataNewName:focus,
+#khataModal #khataNewPhone:focus,
+#khataModal #khataNewAmount:focus {
+  border-color: #a8b8ca !important;
+  outline: 2px solid rgba(168,184,202,.2) !important;
+}
+#khataModal #khataAddBtn {
+  min-height: 44px !important;
+  color: #ffe3a3 !important;
+  background: #263241 !important;
+  border: 1px solid #657487 !important;
+}
+#khataModal .modal-close {
+  color: #ffb1b8 !important;
+}
+#khataModal #khataError {
+  color: #ffb1b8 !important;
+}
+@media (max-width: 420px) {
+  #khataModal > div[style*="display:flex"] {
+    column-gap: 8px !important;
+  }
+  #khataModal #khataNewName { flex: 1.2 1 120px !important; }
+  #khataModal #khataNewPhone { flex: 1 1 105px !important; }
+  #khataModal #khataNewAmount { flex: 1 1 0 !important; }
+}
+
+
+/* ===== CSS section 14: khataMobileLayoutFix ===== */
+/* Mobile Khata layout: prevent narrow inputs, overflow and cramped ledger rows */
+#khataModalBackdrop,
+#khataDetailModalBackdrop {
+  padding: 10px !important;
+  box-sizing: border-box !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+#khataModal,
+#khataDetailModal {
+  width: min(560px, 100%) !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  max-height: min(90dvh, 760px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
+  padding: 48px 16px 18px !important;
+  gap: 0 !important;
+}
+#khataModal h3,
+#khataDetailModal h3 {
+  margin: 0 28px 14px !important;
+  line-height: 1.25 !important;
+  overflow-wrap: anywhere !important;
+}
+#khataModal #khataTotalBar {
+  width: 100% !important;
+  min-width: 0 !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+}
+#khataModal #khataTotalBar span:first-child {
+  min-width: 0 !important;
+  overflow-wrap: anywhere !important;
+}
+#khataModal #khataTotalAmt {
+  white-space: nowrap !important;
+  font-size: clamp(1rem, 4.2vw, 1.15rem) !important;
+}
+#khataModal > div[style*="display:flex"] {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+#khataModal #khataNewName {
+  grid-column: 1 / -1 !important;
+}
+#khataModal #khataNewPhone,
+#khataModal #khataNewAmount {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+#khataModal #khataAddBtn {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+}
+#khataModal #khataList {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-height: 48dvh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+}
+#khataModal .khata-row {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  padding: 12px 10px !important;
+  gap: 8px !important;
+  overflow-wrap: anywhere !important;
+}
+#khataModal .khata-row > div {
+  min-width: 0 !important;
+  overflow-wrap: anywhere !important;
+}
+#khataModal .khata-row > div:last-child {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+#khataDetailModal #khataDetailPhone {
+  overflow-wrap: anywhere !important;
+}
+#khataDetailModal > div[style*="display:flex"] {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+#khataDetailModal #khataTxnAmount,
+#khataDetailModal #khataTxnNote {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+#khataDetailModal #khataCreditBtn,
+#khataDetailModal #khataPaymentBtn,
+#khataDetailModal #khataWhatsAppBtn {
+  white-space: normal !important;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  padding: 9px 8px !important;
+  line-height: 1.2 !important;
+}
+#khataDetailModal #khataTxnList {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-height: 42dvh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+}
+#khataDetailModal #khataTxnList .khata-transaction-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto 28px !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  padding: 10px 8px !important;
+}
+#khataDetailModal #khataTxnList .khata-transaction-copy {
+  min-width: 0 !important;
+  overflow-wrap: anywhere !important;
+}
+#khataDetailModal #khataTxnList .khata-transaction-amount {
+  white-space: nowrap !important;
+  font-size: .95rem !important;
+}
+#khataDetailModal #khataTxnList .history-delete-btn {
+  position: static !important;
+  transform: none !important;
+  padding: 4px !important;
+  width: 28px !important;
+  min-width: 28px !important;
+}
+#khataModal .modal-close,
+#khataDetailModal .modal-close {
+  top: 10px !important;
+  right: 10px !important;
+}
+@media (max-width: 360px) {
+  #khataModal,
+  #khataDetailModal {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  #khataDetailModal > div[style*="display:flex"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #khataDetailModal #khataCreditBtn,
+  #khataDetailModal #khataPaymentBtn,
+  #khataDetailModal #khataWhatsAppBtn {
+    grid-column: 1 / -1 !important;
+  }
+  #khataDetailModal #khataTxnList .khata-transaction-row {
+    grid-template-columns: minmax(0, 1fr) auto 24px !important;
+    gap: 5px !important;
+  }
+}
+
 </style>
+
+
+
+
+
+
+
+
+
+
 </head>
 <body>
   <div id="printableArea"></div>
@@ -2490,7 +2862,10 @@
           <option value="delete">Deletes</option>
         </select>
       </div>
-      <div style="color:var(--text-muted);font-size:.83em;margin-bottom:8px;">Newest first · synced from all devices · stored in <b>logs.json</b></div>
+      <div style="color:var(--text-muted);font-size:.83em;margin-bottom:8px;">Newest first · recent activity is kept in <b>logs.json</b>; older records are archived by month in <b>logs-archive/</b>.</div>
+      <div style="display:flex;justify-content:flex-end;margin:0 0 10px;">
+        <button type="button" class="rounded-sky-btn btn-small" id="downloadAllLogsBtn">⬇ Download full history</button>
+      </div>
       <div id="logsList" class="history-list" style="max-height:60vh;"></div>
     </div>
   </div>
@@ -2844,7 +3219,7 @@
       })();
 
       const swScript = `
-        const CACHE_NAME = 'local-dealer-cache-v43';
+        const CACHE_NAME = 'local-dealer-cache-v45';
         const OFFLINE_URL = self.registration.scope.endsWith('/') ? self.registration.scope + 'index.html' : self.registration.scope + '/index.html';
         const FILES_TO_CACHE = [ OFFLINE_URL, './index.html' ];
         
@@ -3659,19 +4034,24 @@ async function saveProductsToDB(productsArray) {
         arr.forEach(l => store.put(l));
         return new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = rej; });
     }
+    const LOCAL_LOG_LIMIT = 3000;
+    const PENDING_LOG_QUEUE_LIMIT = 1000;
+
     async function addLogEntry(entry) {
         auditLogs.push(entry);
-        // Keep the complete audit trail; logs are append-only and synced to logs.json.
+        // Persist every new entry locally until cloud archive + active-log sync succeeds.
+        // The local database is trimmed only after the matching archive is safely uploaded.
         try { const db = await openDB(); const tx = db.transaction(STORE_LOGS, 'readwrite'); tx.objectStore(STORE_LOGS).put(entry); } catch(e){}
     }
-    // Queue of new local log entries waiting to be merged into the cloud logs.json
+    // Queue recent unsent entries. IndexedDB remains the durable offline queue if this
+    // convenience queue reaches its cap; syncLogs also reads auditLogs from IndexedDB.
     function queueLog(entry) {
         addLogEntry(entry);
         try {
             const k = 'dealer-gh-logq';
             const q = JSON.parse(localStorage.getItem(k) || '[]');
             q.push(entry);
-            localStorage.setItem(k, JSON.stringify(q));
+            localStorage.setItem(k, JSON.stringify(q.slice(-PENDING_LOG_QUEUE_LIMIT)));
         } catch(e){}
     }
     function genLogId() { return 'lg' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
@@ -5215,6 +5595,9 @@ async function saveProductsToDB(productsArray) {
         logsModalBackdrop.classList.remove('hide');
         setTimeout(() => document.dispatchEvent(new Event('dealer:refresh-logs')), 150); // pull latest from cloud
     };
+    document.getElementById('downloadAllLogsBtn').onclick = () => {
+        document.dispatchEvent(new Event('dealer:download-log-archive'));
+    };
     document.getElementById('closeLogsBtn').onclick = () => logsModalBackdrop.classList.add('hide');
     document.getElementById('logsSearch').oninput = renderLogsList;
     document.getElementById('logsFilter').onchange = renderLogsList;
@@ -6693,60 +7076,242 @@ const EMBEDDED_CLOUD = { owner: "", repo: "", branch: "main", path: "products.js
   let logSyncBusy = false;
   function logsFileUrl() { const cfg = getRepoCfg(); return apiUrl({ ...cfg, path: 'logs.json' }); }
 
+  const CLOUD_ACTIVE_LOG_LIMIT = 5000;
+  const LOCAL_ACTIVE_LOG_LIMIT = 3000;
+  const LOG_ARCHIVE_FOLDER = 'logs-archive';
+
+  // Encode each path segment separately so nested archive paths work with the
+  // GitHub Contents API. The existing apiUrl() encodes the entire path as one segment.
+  function cloudContentsUrl(cfg, path) {
+    const safePath = String(path).split('/').map(encodeURIComponent).join('/');
+    return 'https://api.github.com/repos/' + encodeURIComponent(cfg.owner) + '/' +
+      encodeURIComponent(cfg.repo) + '/contents/' + safePath;
+  }
+
+  async function readCloudJsonFile(path, cfg) {
+    const url = cloudContentsUrl(cfg, path) + '?ref=' + encodeURIComponent(cfg.branch);
+    const res = await fetch(url, { headers: headers('application/vnd.github.object+json') });
+    if (res.status === 404) return { data: null, sha: null };
+    if (!res.ok) throw new Error('Could not read ' + path + ' (HTTP ' + res.status + ').');
+    const meta = await res.json();
+    const raw = meta && meta.content ? b64decodeUtf8(meta.content) : '';
+    if (!raw) return { data: {}, sha: meta.sha || null };
+    let data;
+    try { data = JSON.parse(raw); }
+    catch (e) { throw new Error('The cloud file ' + path + ' contains invalid JSON; no logs were removed.'); }
+    return { data, sha: meta.sha || null };
+  }
+
+  async function writeCloudJsonFile(path, data, sha, cfg) {
+    const body = {
+      message: 'Update ' + path + ' ' + new Date().toISOString(),
+      branch: cfg.branch,
+      content: b64encodeUtf8(JSON.stringify(data))
+    };
+    if (sha) body.sha = sha;
+    const res = await fetch(cloudContentsUrl(cfg, path), {
+      method: 'PUT',
+      headers: headers(),
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      const err = new Error('Could not save ' + path + ' (HTTP ' + res.status + ').');
+      err.retryable = res.status === 409 || res.status === 422 || res.status >= 500;
+      throw err;
+    }
+    return await res.json();
+  }
+
+  function normalizedLogMap(values) {
+    const map = {};
+    (Array.isArray(values) ? values : []).forEach(log => {
+      if (log && log.id) map[log.id] = log;
+    });
+    return map;
+  }
+
+  function sortedLogsFromMap(map) {
+    return Object.values(map || {}).filter(log => log && log.id)
+      .sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0) || String(a.id).localeCompare(String(b.id)));
+  }
+
+  function logArchiveMonth(log) {
+    const rawTs = Number(log && log.ts);
+    const date = new Date(Number.isFinite(rawTs) && rawTs > 0 ? rawTs : 0);
+    return date.getUTCFullYear() + '-' + String(date.getUTCMonth() + 1).padStart(2, '0');
+  }
+
+  async function pruneSyncedLogsInDB(syncedIds, keepIds) {
+    const db = await openDB();
+    const tx = db.transaction(STORE_LOGS, 'readwrite');
+    const store = tx.objectStore(STORE_LOGS);
+    const request = store.openCursor();
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      const log = cursor.value;
+      // Delete only records covered by the completed cloud sync and outside the
+      // local recent window. New events written during sync are never in syncedIds.
+      if (log && log.id && syncedIds.has(log.id) && !keepIds.has(log.id)) cursor.delete();
+      cursor.continue();
+    };
+    return new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error('Could not prune archived activity logs.'));
+      tx.onabort = () => reject(tx.error || new Error('Activity log pruning was aborted.'));
+    });
+  }
+
   async function syncLogs() {
-    if (logSyncBusy || !getToken() || !getRepoCfg()) return;
+    if (logSyncBusy || !getToken() || !getRepoCfg()) return false;
     logSyncBusy = true;
+    const cfg = getRepoCfg();
     try {
-      const cfg = getRepoCfg();
-      // pull existing logs.json (conditional)
-      const h = headers('application/vnd.github.object+json');
-      if (logsETag) h['If-None-Match'] = logsETag;
-      let remoteLogs = {}, sha = null, unchanged = false;
-      const res = await fetch(logsFileUrl() + '?ref=' + encodeURIComponent(cfg.branch), { headers: h });
-      if (res.status === 304) { unchanged = true; }
-      else if (res.status === 404) { /* no file yet */ }
-      else if (res.ok) {
-        const et = res.headers.get('etag'); if (et) logsETag = et;
-        const meta = await res.json();
-        sha = meta.sha;
-        let text = meta.content ? b64decodeUtf8(meta.content) : '';
-        try { const d = JSON.parse(text); remoteLogs = (d && d.logs) || {}; } catch(e) { remoteLogs = {}; }
-      } else { logSyncBusy = false; return; }
+      // Always fetch the current file so its SHA is available for a safe GitHub update.
+      const currentFile = await readCloudJsonFile('logs.json', cfg);
+      const remoteLogs = currentFile.data && currentFile.data.logs && typeof currentFile.data.logs === 'object'
+        ? currentFile.data.logs : {};
 
-      // local queue of new entries
       let localQueue = [];
-      try { localQueue = JSON.parse(localStorage.getItem('dealer-gh-logq') || '[]'); } catch(e){}
+      try {
+        const parsedQueue = JSON.parse(localStorage.getItem('dealer-gh-logq') || '[]');
+        if (Array.isArray(parsedQueue)) localQueue = parsedQueue;
+      } catch(e) {}
 
-      if (unchanged && localQueue.length === 0) { logSyncBusy = false; return; }
-
-      // union by id (logs are immutable, append-only)
+      // Merge by immutable log ID. This also recovers entries from IndexedDB when
+      // the bounded localStorage queue has rolled over while the device was offline.
       const merged = { ...remoteLogs };
-      localQueue.forEach(l => { if (l && l.id) merged[l.id] = l; });
-      // also fold in anything we have locally that the cloud lacks
-      auditLogs.forEach(l => { if (l && l.id && !merged[l.id]) merged[l.id] = l; });
+      localQueue.forEach(log => { if (log && log.id) merged[log.id] = log; });
+      auditLogs.forEach(log => { if (log && log.id && !merged[log.id]) merged[log.id] = log; });
 
-      // Preserve the full append-only audit trail; do not silently truncate older logs.
-      let entries = Object.values(merged).sort((a,b) => (a.ts||0) - (b.ts||0));
-      const mergedLogMap = {}; entries.forEach(l => { if (l && l.id) mergedLogMap[l.id] = l; });
+      const allEntries = sortedLogsFromMap(merged);
+      const splitAt = Math.max(0, allEntries.length - CLOUD_ACTIVE_LOG_LIMIT);
+      const entriesToArchive = allEntries.slice(0, splitAt);
+      const activeEntries = allEntries.slice(splitAt);
 
-      const newJson = JSON.stringify({ logs: mergedLogMap });
-      const oldJson = JSON.stringify({ logs: remoteLogs });
-      if (newJson !== oldJson) {
-        const body = { message: 'logs ' + new Date().toISOString(), branch: cfg.branch, content: b64encodeUtf8(newJson) };
-        if (sha) body.sha = sha;
-        const put = await fetch(logsFileUrl(), { method: 'PUT', headers: headers(), body: JSON.stringify(body) });
-        if (put.ok) { const o = await put.json(); logsETag = (o.content && o.content.etag) || null; }
-        else if (put.status === 409 || put.status === 422) { logsETag = null; logSyncBusy = false; setTimeout(syncLogs, 1500); return; }
+      // Move older records into immutable monthly files before shortening logs.json.
+      // A failed archive write aborts the sync, leaving logs.json and local data intact.
+      const archiveGroups = new Map();
+      entriesToArchive.forEach(log => {
+        const month = logArchiveMonth(log);
+        if (!archiveGroups.has(month)) archiveGroups.set(month, []);
+        archiveGroups.get(month).push(log);
+      });
+
+      for (const [month, monthLogs] of archiveGroups) {
+        const archivePath = LOG_ARCHIVE_FOLDER + '/' + month + '.json';
+        const archiveFile = await readCloudJsonFile(archivePath, cfg);
+        const existing = archiveFile.data && archiveFile.data.logs && typeof archiveFile.data.logs === 'object'
+          ? archiveFile.data.logs : {};
+        const archiveMap = { ...existing };
+        monthLogs.forEach(log => { archiveMap[log.id] = log; });
+        const before = JSON.stringify(sortedLogsFromMap(existing));
+        const after = JSON.stringify(sortedLogsFromMap(archiveMap));
+        if (before !== after) {
+          await writeCloudJsonFile(archivePath, { logs: archiveMap }, archiveFile.sha, cfg);
+        }
       }
 
-      // apply merged logs locally + clear the queue
-      auditLogs = entries;
-      try { await replaceLogsInDB(entries); } catch(e){}
-      try { localStorage.setItem('dealer-gh-logq', '[]'); } catch(e){}
-      if (typeof renderLogsList === 'function' && !document.getElementById('logsModalBackdrop').classList.contains('hide')) renderLogsList();
-    } catch(e) { console.error('Log sync failed', e); }
-    logSyncBusy = false;
+      // Only the most recent active window remains in logs.json.
+      const activeMap = normalizedLogMap(activeEntries);
+      const remoteNormalized = normalizedLogMap(Object.values(remoteLogs));
+      const activeChanged = JSON.stringify(sortedLogsFromMap(activeMap)) !==
+        JSON.stringify(sortedLogsFromMap(remoteNormalized));
+      if (activeChanged || !currentFile.data) {
+        await writeCloudJsonFile('logs.json', { logs: activeMap }, currentFile.sha, cfg);
+      }
+
+      // Cloud archive and active file are now safely committed. Keep a rolling
+      // local window, but preserve any log created while the network writes above
+      // were in flight. Those late records are deliberately not removed from DB
+      // or the pending queue and will be picked up by the next sync.
+      const syncedIds = new Set(allEntries.map(log => log.id));
+      const keepLocalEntries = activeEntries.slice(-LOCAL_ACTIVE_LOG_LIMIT);
+      const keepLocalIds = new Set(keepLocalEntries.map(log => log.id));
+      const lateEntries = auditLogs.filter(log => log && log.id && !syncedIds.has(log.id));
+      auditLogs = sortedLogsFromMap(normalizedLogMap(keepLocalEntries.concat(lateEntries)));
+      await pruneSyncedLogsInDB(syncedIds, keepLocalIds);
+
+      // Remove only queue rows included in this sync snapshot; never clear entries
+      // added while the archive upload or IndexedDB cleanup was running.
+      try {
+        const liveQueue = JSON.parse(localStorage.getItem('dealer-gh-logq') || '[]');
+        const stillPending = Array.isArray(liveQueue)
+          ? liveQueue.filter(log => log && log.id && !syncedIds.has(log.id))
+          : [];
+        localStorage.setItem('dealer-gh-logq', JSON.stringify(stillPending.slice(-PENDING_LOG_QUEUE_LIMIT)));
+      } catch(e) {}
+
+      if (typeof renderLogsList === 'function' &&
+          !document.getElementById('logsModalBackdrop').classList.contains('hide')) {
+        renderLogsList();
+      }
+      return true;
+    } catch(e) {
+      console.error('Log sync failed; local log data was retained:', e);
+      if (e && e.retryable) setTimeout(() => { syncLogs(); }, 2500);
+      return false;
+    } finally {
+      logSyncBusy = false;
+    }
   }
+
+  async function downloadCompleteLogArchive() {
+    const cfg = getRepoCfg();
+    if (!cfg || !getToken()) {
+      alert('Connect to Cloud Sync before downloading the full activity history.');
+      return;
+    }
+
+    const button = document.getElementById('downloadAllLogsBtn');
+    if (button) { button.disabled = true; button.textContent = 'Preparing archive…'; }
+
+    try {
+      const combined = {};
+      const current = await readCloudJsonFile('logs.json', cfg);
+      const currentMap = current.data && current.data.logs && typeof current.data.logs === 'object'
+        ? current.data.logs : {};
+      Object.values(currentMap).forEach(log => { if (log && log.id) combined[log.id] = log; });
+
+      const folderUrl = cloudContentsUrl(cfg, LOG_ARCHIVE_FOLDER) + '?ref=' + encodeURIComponent(cfg.branch);
+      const folderRes = await fetch(folderUrl, { headers: headers('application/vnd.github+json') });
+      if (folderRes.status !== 404 && !folderRes.ok) {
+        throw new Error('Could not list archived months (HTTP ' + folderRes.status + ').');
+      }
+      const files = folderRes.status === 404 ? [] : await folderRes.json();
+      for (const file of (Array.isArray(files) ? files : [])) {
+        if (!file || file.type !== 'file' || !/^\d{4}-\d{2}\.json$/.test(file.name || '')) continue;
+        const archive = await readCloudJsonFile(LOG_ARCHIVE_FOLDER + '/' + file.name, cfg);
+        const logs = archive.data && archive.data.logs && typeof archive.data.logs === 'object'
+          ? archive.data.logs : {};
+        Object.values(logs).forEach(log => { if (log && log.id) combined[log.id] = log; });
+      }
+
+      const all = sortedLogsFromMap(combined);
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        totalLogs: all.length,
+        logs: all
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Al-Rehman-Electronics-Activity-Logs-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      alert('Full activity archive prepared: ' + all.length + ' records.');
+    } catch(e) {
+      console.error('Activity archive download failed:', e);
+      alert('Could not download the full activity archive. ' + (e && e.message ? e.message : 'Please try again.'));
+    } finally {
+      if (button) { button.disabled = false; button.textContent = '⬇ Download full history'; }
+    }
+  }
+
+  document.addEventListener('dealer:download-log-archive', () => { downloadCompleteLogArchive(); });
 
   // Keep the log-sync function private; the UI requests a refresh through an internal event.
   document.addEventListener('dealer:refresh-logs', () => { syncLogs(); });
@@ -7416,356 +7981,13 @@ const EMBEDDED_CLOUD = { owner: "", repo: "", branch: "main", path: "products.js
 </script>
 
 
-<style id="khataTextContrastFix">
-/* Force readable text throughout both Khata/Udhaar modals.
-   The app has a global .modal text rule, so scope this override by modal ID. */
-#khataModal *,
-#khataDetailModal * {
-  color: #f3f6fa !important;
-}
-#khataModal,
-#khataDetailModal,
-#khataModal .khata-row,
-#khataDetailModal .history-item {
-  color: #f3f6fa !important;
-}
-#khataModal .khata-row,
-#khataDetailModal .history-item {
-  background: #202a36 !important;
-  border: 1px solid #4a5868 !important;
-  border-radius: 10px !important;
-}
-#khataModal .khata-row { border-left: 3px solid #91a4b8 !important; }
-#khataModal input,
-#khataDetailModal input,
-#khataModal textarea,
-#khataDetailModal textarea {
-  color: #f3f6fa !important;
-  caret-color: #f3f6fa !important;
-}
-#khataModal input::placeholder,
-#khataDetailModal input::placeholder,
-#khataModal textarea::placeholder,
-#khataDetailModal textarea::placeholder {
-  color: #aebbc9 !important;
-  opacity: 1 !important;
-}
-/* Keep balance and transaction types visually distinct. */
-#khataModal #khataTotalAmt,
-#khataDetailModal #khataDetailBalance {
-  color: #ffd28a !important;
-}
-#khataDetailModal .history-item > div:first-child > div:first-child {
-  color: #ffd28a !important;
-}
-#khataModal #khataAddBtn,
-#khataDetailModal #khataCreditBtn {
-  color: #ffd28a !important;
-}
-#khataDetailModal #khataPaymentBtn {
-  color: #9af0c0 !important;
-}
-#khataDetailModal #khataWhatsAppBtn {
-  color: #9af0c0 !important;
-}
-#khataDetailModal #khataDeleteCustomerBtn,
-#khataModal #closeKhataBtn,
-#khataDetailModal #closeKhataDetailBtn,
-#khataModal .history-delete-btn,
-#khataDetailModal .history-delete-btn {
-  color: #ffb1b8 !important;
-}
-#khataModal .error,
-#khataDetailModal .error {
-  color: #ffb1b8 !important;
-}
-
-/* Direct styling for the Udhaar transaction ledger rows */
-#khataDetailModal #khataTxnList .khata-transaction-row,
-#khataDetailModal #khataTxnList .khata-transaction-row * {
-  color: #f3f6fa !important;
-}
-#khataDetailModal #khataTxnList .khata-transaction-type { font-weight: 700 !important; }
-#khataDetailModal #khataTxnList .khata-transaction-type:first-child { color: #ffd28a !important; }
-#khataDetailModal #khataTxnList .khata-transaction-meta,
-#khataDetailModal #khataTxnList .khata-transaction-note { color: #cbd5df !important; }
-#khataDetailModal #khataTxnList .khata-transaction-amount { color: #f8fafc !important; }
-#khataDetailModal #khataTxnList .history-delete-btn { color: #ffb1b8 !important; }
-</style>
 
 
-<style id="mainProductActionTransparentFix">
-/* Main product page: remove button fills from Edit and Share actions */
-.prod-card .prod-actions button,
-.product-card .prod-actions button,
-.prod-actions button[data-action="edit"],
-.prod-actions button[data-action="share"],
-.prod-actions .edit-btn,
-.prod-actions .share-btn {
-  background: transparent !important;
-  background-color: transparent !important;
-  box-shadow: none !important;
-}
-/* Keep hover feedback subtle without restoring a solid button background. */
-.prod-card .prod-actions button:hover,
-.product-card .prod-actions button:hover,
-.prod-actions button[data-action="edit"]:hover,
-.prod-actions button[data-action="share"]:hover,
-.prod-actions .edit-btn:hover,
-.prod-actions .share-btn:hover {
-  background: rgba(255,255,255,.07) !important;
-  box-shadow: none !important;
-}
-/* Sales-history cross: transparent background and no red box. */
-#historyModal .history-delete-btn,
-#historyModal .history-delete-btn:hover,
-#historyModal .history-delete-btn:active {
-  background: transparent !important;
-  background-color: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  color: #ffb1b8 !important;
-}
-</style>
 
-<style id="khataMainModalLayoutFix">
-/* Customer Khata main screen: consistent charcoal theme and visible form hints */
-#khataModal {
-  background: #303b49 !important;
-  color: #f3f6fa !important;
-  border: 1px solid #586575 !important;
-}
-#khataModal h3,
-#khataModal #khataTotalBar,
-#khataModal #khataTotalBar span {
-  color: #f3f6fa !important;
-}
-#khataModal #khataTotalBar {
-  background: #3b4857 !important;
-  border: 1px solid #536273 !important;
-}
-#khataModal #khataTotalAmt {
-  color: #ffd28a !important;
-}
-#khataModal #khataNewName,
-#khataModal #khataNewPhone,
-#khataModal #khataNewAmount {
-  min-width: 0 !important;
-  min-height: 44px !important;
-  padding: 10px 12px !important;
-  box-sizing: border-box !important;
-  background: #202a36 !important;
-  color: #f8fafc !important;
-  border: 1px solid #647386 !important;
-  border-radius: 9px !important;
-  font-size: 14px !important;
-  opacity: 1 !important;
-}
-#khataModal #khataNewName::placeholder,
-#khataModal #khataNewPhone::placeholder,
-#khataModal #khataNewAmount::placeholder {
-  color: #c4ced9 !important;
-  -webkit-text-fill-color: #c4ced9 !important;
-  opacity: 1 !important;
-}
-#khataModal #khataNewName:focus,
-#khataModal #khataNewPhone:focus,
-#khataModal #khataNewAmount:focus {
-  border-color: #a8b8ca !important;
-  outline: 2px solid rgba(168,184,202,.2) !important;
-}
-#khataModal #khataAddBtn {
-  min-height: 44px !important;
-  color: #ffe3a3 !important;
-  background: #263241 !important;
-  border: 1px solid #657487 !important;
-}
-#khataModal .modal-close {
-  color: #ffb1b8 !important;
-}
-#khataModal #khataError {
-  color: #ffb1b8 !important;
-}
-@media (max-width: 420px) {
-  #khataModal > div[style*="display:flex"] {
-    column-gap: 8px !important;
-  }
-  #khataModal #khataNewName { flex: 1.2 1 120px !important; }
-  #khataModal #khataNewPhone { flex: 1 1 105px !important; }
-  #khataModal #khataNewAmount { flex: 1 1 0 !important; }
-}
-</style>
-<style id="khataMobileLayoutFix">
-/* Mobile Khata layout: prevent narrow inputs, overflow and cramped ledger rows */
-#khataModalBackdrop,
-#khataDetailModalBackdrop {
-  padding: 10px !important;
-  box-sizing: border-box !important;
-  align-items: center !important;
-  justify-content: center !important;
-  overflow-y: auto !important;
-  -webkit-overflow-scrolling: touch;
-}
-#khataModal,
-#khataDetailModal {
-  width: min(560px, 100%) !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  max-height: min(90dvh, 760px) !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  box-sizing: border-box !important;
-  padding: 48px 16px 18px !important;
-  gap: 0 !important;
-}
-#khataModal h3,
-#khataDetailModal h3 {
-  margin: 0 28px 14px !important;
-  line-height: 1.25 !important;
-  overflow-wrap: anywhere !important;
-}
-#khataModal #khataTotalBar {
-  width: 100% !important;
-  min-width: 0 !important;
-  gap: 8px !important;
-  box-sizing: border-box !important;
-}
-#khataModal #khataTotalBar span:first-child {
-  min-width: 0 !important;
-  overflow-wrap: anywhere !important;
-}
-#khataModal #khataTotalAmt {
-  white-space: nowrap !important;
-  font-size: clamp(1rem, 4.2vw, 1.15rem) !important;
-}
-#khataModal > div[style*="display:flex"] {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-  gap: 8px !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  box-sizing: border-box !important;
-}
-#khataModal #khataNewName {
-  grid-column: 1 / -1 !important;
-}
-#khataModal #khataNewPhone,
-#khataModal #khataNewAmount {
-  width: 100% !important;
-  min-width: 0 !important;
-}
-#khataModal #khataAddBtn {
-  grid-column: 1 / -1 !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  min-height: 44px !important;
-}
-#khataModal #khataList {
-  width: 100% !important;
-  min-width: 0 !important;
-  max-height: 48dvh !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  -webkit-overflow-scrolling: touch;
-}
-#khataModal .khata-row {
-  width: 100% !important;
-  min-width: 0 !important;
-  box-sizing: border-box !important;
-  padding: 12px 10px !important;
-  gap: 8px !important;
-  overflow-wrap: anywhere !important;
-}
-#khataModal .khata-row > div {
-  min-width: 0 !important;
-  overflow-wrap: anywhere !important;
-}
-#khataModal .khata-row > div:last-child {
-  flex: 0 0 auto !important;
-  white-space: nowrap !important;
-}
-#khataDetailModal #khataDetailPhone {
-  overflow-wrap: anywhere !important;
-}
-#khataDetailModal > div[style*="display:flex"] {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-  gap: 8px !important;
-  width: 100% !important;
-  min-width: 0 !important;
-}
-#khataDetailModal #khataTxnAmount,
-#khataDetailModal #khataTxnNote {
-  width: 100% !important;
-  min-width: 0 !important;
-}
-#khataDetailModal #khataCreditBtn,
-#khataDetailModal #khataPaymentBtn,
-#khataDetailModal #khataWhatsAppBtn {
-  white-space: normal !important;
-  min-width: 0 !important;
-  min-height: 42px !important;
-  padding: 9px 8px !important;
-  line-height: 1.2 !important;
-}
-#khataDetailModal #khataTxnList {
-  width: 100% !important;
-  min-width: 0 !important;
-  max-height: 42dvh !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  -webkit-overflow-scrolling: touch;
-}
-#khataDetailModal #khataTxnList .khata-transaction-row {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto 28px !important;
-  align-items: center !important;
-  gap: 8px !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  box-sizing: border-box !important;
-  padding: 10px 8px !important;
-}
-#khataDetailModal #khataTxnList .khata-transaction-copy {
-  min-width: 0 !important;
-  overflow-wrap: anywhere !important;
-}
-#khataDetailModal #khataTxnList .khata-transaction-amount {
-  white-space: nowrap !important;
-  font-size: .95rem !important;
-}
-#khataDetailModal #khataTxnList .history-delete-btn {
-  position: static !important;
-  transform: none !important;
-  padding: 4px !important;
-  width: 28px !important;
-  min-width: 28px !important;
-}
-#khataModal .modal-close,
-#khataDetailModal .modal-close {
-  top: 10px !important;
-  right: 10px !important;
-}
-@media (max-width: 360px) {
-  #khataModal,
-  #khataDetailModal {
-    padding-left: 12px !important;
-    padding-right: 12px !important;
-  }
-  #khataDetailModal > div[style*="display:flex"] {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
-  #khataDetailModal #khataCreditBtn,
-  #khataDetailModal #khataPaymentBtn,
-  #khataDetailModal #khataWhatsAppBtn {
-    grid-column: 1 / -1 !important;
-  }
-  #khataDetailModal #khataTxnList .khata-transaction-row {
-    grid-template-columns: minmax(0, 1fr) auto 24px !important;
-    gap: 5px !important;
-  }
-}
-</style>
+
+
+
+
 
 <script id="productEditorSafeKeyboardScroll">
 (function () {
