@@ -2844,7 +2844,7 @@
       })();
 
       const swScript = `
-        const CACHE_NAME = 'local-dealer-cache-v36';
+        const CACHE_NAME = 'local-dealer-cache-v43';
         const OFFLINE_URL = self.registration.scope.endsWith('/') ? self.registration.scope + 'index.html' : self.registration.scope + '/index.html';
         const FILES_TO_CACHE = [ OFFLINE_URL, './index.html' ];
         
@@ -4218,66 +4218,118 @@ async function saveProductsToDB(productsArray) {
 
     // --- REFACTORED EXPORT LOGIC: ROBUST AND SHARED ---
     // UPDATED FOR MULTI-IMAGE SUPPORT
+    async function readPhotoBlobFromCache(ref) {
+        try {
+            const db = await openDB();
+            const tx = db.transaction(STORE_PHOTOCACHE, 'readonly');
+            return await new Promise((resolve) => {
+                const req = tx.objectStore(STORE_PHOTOCACHE).get(ref);
+                req.onsuccess = () => resolve(req.result && req.result.blob instanceof Blob ? req.result.blob : null);
+                req.onerror = () => resolve(null);
+            });
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function collectCloudPhotoRefs(items) {
+        const refs = new Set();
+        (Array.isArray(items) ? items : []).forEach(product => {
+            const photos = Array.isArray(product.photos) && product.photos.length
+                ? product.photos
+                : (product.photo ? [product.photo] : []);
+            photos.forEach(photo => {
+                if (typeof photo === 'string' && photo.startsWith('ghp:') && !photoMemCache.has(photo)) {
+                    refs.add(photo);
+                }
+            });
+        });
+        return [...refs];
+    }
+
+    async function prepareCloudPhotoRefs(items, timeoutMs = 15000) {
+        const refs = collectCloudPhotoRefs(items);
+        if (!refs.length) return [];
+        refs.forEach(ref => {
+            try {
+                if (typeof window.cloudQueuePhotoDownload === 'function') window.cloudQueuePhotoDownload(ref);
+            } catch (e) {}
+        });
+
+        const deadline = Date.now() + timeoutMs;
+        while (Date.now() < deadline) {
+            const pending = refs.filter(ref => !photoMemCache.has(ref));
+            if (!pending.length) return [];
+            await new Promise(resolve => setTimeout(resolve, 300));
+        }
+        return refs.filter(ref => !photoMemCache.has(ref));
+    }
+
+    async function blobToDataURL(blob) {
+        return await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error || new Error('Could not read a product photo.'));
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    // Convert product photos to standalone data URLs for a portable JSON product backup.
+    // Cloud references are queued and awaited; an unavailable photo now fails visibly
+    // instead of silently becoming null in the backup.
     async function performExport(itemsToExport, filename) {
         try {
-            // Convert Blobs to Base64 for JSON storage
-            const dataToExport = await Promise.all(itemsToExport.map(async (p) => {
-                // Handle photos array
-                let photoDataArray = [];
-                if(p.photos && p.photos.length > 0) {
-                     photoDataArray = await Promise.all(p.photos.map(async (photo) => {
-                         // Cloud photo reference → pull the actual image from the local cache
-                         if (typeof photo === 'string' && photo.startsWith('ghp:')) {
-                             try {
-                                 const db = await openDB();
-                                 const tx = db.transaction(STORE_PHOTOCACHE, 'readonly');
-                                 const rec = await new Promise((res) => { const r = tx.objectStore(STORE_PHOTOCACHE).get(photo); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
-                                 photo = (rec && rec.blob) ? rec.blob : null;
-                             } catch(e) { photo = null; }
-                         }
-                         if (photo instanceof Blob) {
-                            return await new Promise((resolve) => {
-                                const reader = new FileReader();
-                                reader.onloadend = () => resolve(reader.result);
-                                reader.onerror = () => resolve(null);
-                                reader.readAsDataURL(photo);
-                            });
-                         }
-                         return photo; // already string or null
-                     }));
-                } 
-                // Legacy fallback
-                else if (p.photo) {
-                     let singlePhoto = p.photo;
-                     if(singlePhoto instanceof Blob) {
-                         singlePhoto = await new Promise((resolve) => {
-                                const reader = new FileReader();
-                                reader.onloadend = () => resolve(reader.result);
-                                reader.readAsDataURL(singlePhoto);
-                         });
-                     }
-                     photoDataArray.push(singlePhoto);
-                }
+            if (!Array.isArray(itemsToExport) || !itemsToExport.length) {
+                throw new Error('There are no products to export.');
+            }
 
-                // Remove legacy 'photo' key, only use 'photos'
+            const missingCloudPhotos = await prepareCloudPhotoRefs(itemsToExport, 15000);
+            if (missingCloudPhotos.length) {
+                throw new Error(
+                    `${missingCloudPhotos.length} cloud photo(s) could not be downloaded. ` +
+                    `Connect this device to the shared database, sync the photos, and export again.`
+                );
+            }
+
+            const dataToExport = await Promise.all(itemsToExport.map(async (p) => {
+                const photos = Array.isArray(p.photos) && p.photos.length
+                    ? p.photos
+                    : (p.photo ? [p.photo] : []);
+
+                const photoDataArray = await Promise.all(photos.map(async (photo) => {
+                    if (typeof photo === 'string' && photo.startsWith('ghp:')) {
+                        photo = await readPhotoBlobFromCache(photo);
+                        if (!(photo instanceof Blob)) {
+                            throw new Error('A product photo is missing from the local photo cache.');
+                        }
+                    }
+                    if (photo instanceof Blob) return await blobToDataURL(photo);
+                    if (photo === null || photo === undefined || photo === '') return null;
+                    return photo;
+                }));
+
                 const { photo, ...cleanP } = p;
                 return { ...cleanP, photos: photoDataArray };
             }));
 
             const dataStr = JSON.stringify(dataToExport, null, 2);
-            const blob = new Blob([dataStr], {type:"application/json"});
+            const blob = new Blob([dataStr], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); 
-            a.style.display='none'; 
-            a.href = url; 
-            a.download = filename; 
-            document.body.appendChild(a); 
-            a.click(); 
-            URL.revokeObjectURL(url); 
-            setTimeout(()=>{ document.body.removeChild(a); }, 200);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+
+            // Do not revoke immediately; some mobile browsers start the download asynchronously.
+            setTimeout(() => {
+                try { URL.revokeObjectURL(url); } catch (e) {}
+                if (a.parentNode) a.parentNode.removeChild(a);
+            }, 1800);
         } catch (err) {
-            console.error("Export failed:", err);
-            alert("Export failed: " + (err.message || "Unknown error"));
+            console.error('Export failed:', err);
+            alert('Export failed: ' + (err.message || 'Unknown error'));
         }
     }
 
@@ -4290,7 +4342,7 @@ async function saveProductsToDB(productsArray) {
       const now = new Date();
       const dateStr = now.toISOString().slice(0,10);
       const timeStr = now.toTimeString().slice(0,5).replace(/:/g, '-');
-      const filename = `dealer-backup-${dateStr}_${timeStr}.json`;
+      const filename = `dealer-products-backup-${dateStr}_${timeStr}.json`;
       
       await performExport(products, filename);
     };
@@ -4319,104 +4371,234 @@ async function saveProductsToDB(productsArray) {
     };
 
     // --- UPDATED IMPORT LOGIC: CONVERT BASE64 STRINGS BACK TO BLOBS (ARRAY SUPPORT) ---
+    async function photoBlobForCompare(photo) {
+      if (photo instanceof Blob) return photo;
+      if (typeof photo !== 'string') return null;
+
+      if (photo.startsWith('ghp:')) {
+        return await readPhotoBlobFromCache(photo);
+      }
+      if (photo.startsWith('data:')) {
+        try {
+          const response = await fetch(photo);
+          if (!response.ok) return null;
+          return await response.blob();
+        } catch (e) {
+          return null;
+        }
+      }
+      return null;
+    }
+
+    async function photoFingerprint(photo) {
+      if (photo === null || photo === undefined || photo === '') return 'empty';
+      const blob = await photoBlobForCompare(photo);
+      if (!blob) return typeof photo === 'string' ? `ref:${photo}` : 'unreadable-photo';
+
+      const buffer = await blob.arrayBuffer();
+      if (window.crypto && window.crypto.subtle) {
+        const digest = await window.crypto.subtle.digest('SHA-256', buffer);
+        return `${blob.type}:${blob.size}:${Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('')}`;
+      }
+
+      // Fallback checksum for older browsers without SubtleCrypto.
+      const bytes = new Uint8Array(buffer);
+      let hash = 2166136261;
+      for (let i = 0; i < bytes.length; i++) {
+        hash ^= bytes[i];
+        hash = Math.imul(hash, 16777619);
+      }
+      return `${blob.type}:${blob.size}:${(hash >>> 0).toString(16)}`;
+    }
+
+    function getProductPhotosForCompare(product) {
+      return Array.isArray(product.photos) && product.photos.length
+        ? product.photos
+        : (product.photo ? [product.photo] : []);
+    }
+
+    async function productPhotosEqual(existing, incoming) {
+      const oldPhotos = getProductPhotosForCompare(existing);
+      const newPhotos = getProductPhotosForCompare(incoming);
+      if (oldPhotos.length !== newPhotos.length) return false;
+
+      for (let i = 0; i < oldPhotos.length; i++) {
+        const oldPhoto = oldPhotos[i];
+        const newPhoto = newPhotos[i];
+        if (oldPhoto === newPhoto) continue;
+        const [oldHash, newHash] = await Promise.all([
+          photoFingerprint(oldPhoto),
+          photoFingerprint(newPhoto)
+        ]);
+        if (oldHash !== newHash) return false;
+      }
+      return true;
+    }
+
+    function normalizeImportedProduct(raw, index) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new Error(`Product ${index + 1} is not a valid product record.`);
+      }
+      if (typeof raw.name !== 'string' || !raw.name.trim()) {
+        throw new Error(`Product ${index + 1} is missing its name.`);
+      }
+
+      const product = { ...raw, name: raw.name.trim() };
+      if (product.id === undefined || product.id === null || product.id === '') product.id = genID();
+      if (typeof product.id !== 'string' && typeof product.id !== 'number') {
+        throw new Error(`Product "${product.name}" has an invalid ID.`);
+      }
+
+      const parseNonNegative = (value, field, fallback) => {
+        if (value === undefined || value === null || value === '') return fallback;
+        const number = Number(value);
+        if (!Number.isFinite(number) || number < 0) {
+          throw new Error(`Product "${product.name}" has an invalid ${field}.`);
+        }
+        return number;
+      };
+
+      product.mrp = parseNonNegative(product.mrp, 'MRP', 0);
+      product.qty = parseNonNegative(product.qty, 'quantity', 0);
+      product.cost = product.cost === undefined || product.cost === null || product.cost === ''
+        ? null
+        : parseNonNegative(product.cost, 'cost price', null);
+      product.barcode = product.barcode == null ? '' : String(product.barcode);
+      product.category = product.category == null ? '' : String(product.category);
+      product.notes = product.notes == null ? '' : String(product.notes);
+
+      if (!Array.isArray(product.photos)) product.photos = [];
+      if (!product.photos.length && product.photo) product.photos = [product.photo];
+      delete product.photo;
+      return product;
+    }
+
+    async function persistImportedProductCatalogue() {
+      await saveProductsToDB(products);
+      refreshProductList();
+      if (typeof cloudPushDebounced === 'function') cloudPushDebounced();
+      selectedProductIds.clear();
+      updateMultiSelectControls();
+    }
+
     document.getElementById('hiddenImport').onchange = async function (e) {
       const fileInput = e.target;
       if (!fileInput.files || !fileInput.files.length) return;
       const file = fileInput.files[0];
 
-      if (!(file && (file.type === 'application/json' || /\.json$/i.test(file.name)))) { alert('Please select a valid .json backup file.'); return; }
-
       try {
-        let text = await file.text();
-        let importedArr = JSON.parse(text); 
-        if (!Array.isArray(importedArr)) throw new Error('Invalid file format. Data must be an array.');
-        
-        // Convert Base64 strings back to Blobs for efficiency
-        importedArr = await Promise.all(importedArr.map(async (p) => {
-            // Handle photos array
-            if (p.photos && Array.isArray(p.photos)) {
-                p.photos = await Promise.all(p.photos.map(async (photoStr) => {
-                    if (typeof photoStr === 'string' && photoStr.startsWith('data:')) {
-                        try {
-                            const res = await fetch(photoStr);
-                            return await res.blob();
-                        } catch(err) { return photoStr; }
-                    }
-                    return photoStr;
-                }));
-            } 
-            // Handle legacy photo string
-            else if (p.photo && typeof p.photo === 'string' && p.photo.startsWith('data:')) {
-                try {
-                    const res = await fetch(p.photo);
-                    const blob = await res.blob();
-                    p.photos = [blob];
-                    delete p.photo;
-                } catch(err) { /* fallback */ }
+        if (!(file && (file.type === 'application/json' || /\.json$/i.test(file.name)))) {
+          throw new Error('Please select a valid .json product backup file.');
+        }
+
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!Array.isArray(parsed)) {
+          throw new Error('Invalid product backup. Expected a JSON array of products.');
+        }
+        if (!parsed.length) throw new Error('The selected product backup is empty.');
+
+        const importedArr = parsed.map((raw, index) => normalizeImportedProduct(raw, index));
+        const ids = new Set();
+        importedArr.forEach(product => {
+          const key = `${typeof product.id}:${String(product.id)}`;
+          if (ids.has(key)) throw new Error(`Duplicate product ID found: ${product.id}`);
+          ids.add(key);
+        });
+
+        // Convert data URLs to Blobs. Keep cloud references intact for the existing
+        // shared repository photo-download mechanism.
+        for (const product of importedArr) {
+          product.photos = await Promise.all(product.photos.map(async (photo) => {
+            if (typeof photo === 'string' && photo.startsWith('data:')) {
+              const response = await fetch(photo);
+              if (!response.ok) throw new Error(`Could not restore a photo for "${product.name}".`);
+              return await response.blob();
             }
-            // Ensure array exists
-            if(!p.photos) p.photos = [];
-            
-            return p;
-        }));
+            return photo;
+          }));
+        }
 
-        importedArr = importedArr.filter(p => p && typeof p === 'object' && p.name);
-        if (!importedArr.length) throw new Error('No valid products found in this file.');
-
-        const userWantsToMerge = confirm(`Found ${importedArr.length} products in file.\n\n• Click [OK] to MERGE.\n(Adds new items and updates existing ones. Safe.)\n\n• Click [Cancel] to REPLACE.\n(Deletes everything currently in app and restores backup.)`);
+        const userWantsToMerge = confirm(
+          `Found ${importedArr.length} products in file.\n\n` +
+          `• Click [OK] to MERGE.\n(Adds new items and updates existing ones.)\n\n` +
+          `• Click [Cancel] to REPLACE.\n(Replaces the current product catalogue.)`
+        );
 
         if (userWantsToMerge) {
-    const productMap = new Map();
-    products.forEach(p => productMap.set(p.id, p));
-    let addedCount = 0;
-    let updatedCount = 0;
-    let unchangedCount = 0;
-    
-    importedArr.forEach(p => {
-        if (!p.id) p.id = genID();
-        
-        if (productMap.has(p.id)) {
-            const existing = productMap.get(p.id);
-            
-            // Check if data actually changed
-            const hasChanged = (
-                existing.name !== p.name ||
-                existing.barcode !== p.barcode ||
-                existing.mrp !== p.mrp ||
-                existing.cost !== p.cost ||
-                existing.qty !== p.qty ||
-                existing.category !== p.category ||
-                existing.notes !== p.notes ||
-                (existing.photos?.length || 0) !== (p.photos?.length || 0)
-            );
-            
-            if (hasChanged) {
-                productMap.set(p.id, p);
+          const productMap = new Map();
+          products.forEach(p => productMap.set(p.id, p));
+          let addedCount = 0;
+          let updatedCount = 0;
+          let unchangedCount = 0;
+
+          for (const importedProduct of importedArr) {
+            const now = Date.now();
+            if (productMap.has(importedProduct.id)) {
+              const existing = productMap.get(importedProduct.id);
+              const scalarFields = ['name', 'barcode', 'mrp', 'cost', 'qty', 'category', 'notes'];
+              const scalarChanged = scalarFields.some(field => {
+                const oldValue = existing[field] == null ? '' : String(existing[field]);
+                const newValue = importedProduct[field] == null ? '' : String(importedProduct[field]);
+                return oldValue !== newValue;
+              });
+              const photosEqual = await productPhotosEqual(existing, importedProduct);
+
+              if (scalarChanged || !photosEqual) {
+                importedProduct.createdAt = importedProduct.createdAt || existing.createdAt || now;
+                importedProduct.updatedAt = now;
+                importedProduct.updatedBy = getDeviceName() || 'Import';
+                productMap.set(importedProduct.id, importedProduct);
                 updatedCount++;
-            } else {
+              } else {
                 unchangedCount++;
+              }
+            } else {
+              importedProduct.createdAt = importedProduct.createdAt || now;
+              importedProduct.updatedAt = now;
+              importedProduct.updatedBy = getDeviceName() || 'Import';
+              productMap.set(importedProduct.id, importedProduct);
+              addedCount++;
             }
+          }
+
+          products = Array.from(productMap.values());
+          await persistImportedProductCatalogue();
+
+          let message = `Import Successful!\n\n🆕 Added: ${addedCount}\n🔄 Updated: ${updatedCount}`;
+          if (unchangedCount > 0) message += `\n⏭️ Unchanged: ${unchangedCount}`;
+          alert(message);
         } else {
-            productMap.set(p.id, p);
-            addedCount++;
+          if (!confirm(
+            "⚠️ WARNING: This will DELETE all current products and replace them with the backup.\n\nAre you sure?"
+          )) return;
+
+          const incomingIds = new Set(importedArr.map(p => p.id));
+          // Explicit tombstones ensure removed local products are also removed from
+          // the shared GitHub catalogue on the next cloud sync.
+          products.forEach(existing => {
+            if (!incomingIds.has(existing.id) && typeof recordProductDeletion === 'function') {
+              recordProductDeletion(existing.id);
+            }
+          });
+
+          const restoredAt = Date.now();
+          products = importedArr.map(product => ({
+            ...product,
+            createdAt: product.createdAt || restoredAt,
+            updatedAt: restoredAt,
+            updatedBy: getDeviceName() || 'Restore'
+          }));
+
+          await persistImportedProductCatalogue();
+          alert(`Restore Successful! App now has ${products.length} products.`);
         }
-    });
-    
-    products = Array.from(productMap.values());
-    
-    let message = `Import Successful!\n\n🆕 Added: ${addedCount}\n🔄 Updated: ${updatedCount}`;
-    if (unchangedCount > 0) {
-        message += `\n⏭️ Unchanged: ${unchangedCount}`;
-    }
-    alert(message);
-    } else {
-            if(!confirm("⚠️ WARNING: This will DELETE all current products and replace them with the backup.\n\nAre you sure?")) { return; }
-            products = importedArr;
-            products.forEach(p => { if(!p.id) p.id = genID(); });
-            alert(`Restore Successful! App now has ${products.length} products.`);
-        }
-        saveProducts(); selectedProductIds.clear(); updateMultiSelectControls(); 
-      } catch (ex) { alert("Failed to import: " + (ex.message || ex)); }
+      } catch (ex) {
+        console.error('Import failed:', ex);
+        alert('Failed to import: ' + (ex.message || ex));
+      } finally {
+        fileInput.value = '';
+      }
     };
 
     const detailModalBackdrop = document.getElementById('detailModalBackdrop');
@@ -5031,7 +5213,7 @@ async function saveProductsToDB(productsArray) {
         try { if (!auditLogs.length) auditLogs = await loadLogsFromDB(); } catch(e){}
         renderLogsList();
         logsModalBackdrop.classList.remove('hide');
-        if (typeof syncLogs === 'function') setTimeout(syncLogs, 150); // pull latest from cloud
+        setTimeout(() => document.dispatchEvent(new Event('dealer:refresh-logs')), 150); // pull latest from cloud
     };
     document.getElementById('closeLogsBtn').onclick = () => logsModalBackdrop.classList.add('hide');
     document.getElementById('logsSearch').oninput = renderLogsList;
@@ -5619,9 +5801,21 @@ async function saveProductsToDB(productsArray) {
     }
     closeShareBtn.onclick = () => { shareModalBackdrop.classList.add('hide'); productsToShareQueue = []; };
 
+    // Product photos are appended in upload order by handleImageSelection().
+    // The final photos[] entry is therefore the most recently uploaded image.
+    function getLatestPdfProductPhoto(prod) {
+      const photos = Array.isArray(prod.photos) && prod.photos.length
+        ? prod.photos
+        : (prod.photo ? [prod.photo] : []);
+      for (let i = photos.length - 1; i >= 0; i--) {
+        if (photos[i]) return photos[i];
+      }
+      return null;
+    }
+
     function pdfProductPhoto(prod, className) {
       if (!chkPhoto.checked) return '';
-      let photo = (Array.isArray(prod.photos) && prod.photos.length ? prod.photos[0] : prod.photo);
+      const photo = getLatestPdfProductPhoto(prod);
       const src = photo ? getPhotoSrc(photo) : '';
       return src ? `<img class="${className}" src="${pdfEscape(src)}" alt="${pdfEscape(prod.name)}">` : '';
     }
@@ -5670,12 +5864,11 @@ async function saveProductsToDB(productsArray) {
       return items.map((prod, index) => {
         let photoHtml = '';
         if (chkPhoto.checked) {
-          const photos = Array.isArray(prod.photos) && prod.photos.length ? prod.photos : (prod.photo ? [prod.photo] : []);
-          const imgs = photos.map(p => {
-            const src = getPhotoSrc(p);
-            return src ? `<img src="${pdfEscape(src)}" class="print-product-img" alt="${pdfEscape(prod.name)}">` : '';
-          }).join('');
-          if (imgs) photoHtml = `<div class="print-gallery">${imgs}</div>`;
+          const latestPhoto = getLatestPdfProductPhoto(prod);
+          const latestSrc = latestPhoto ? getPhotoSrc(latestPhoto) : '';
+          if (latestSrc) {
+            photoHtml = `<div class="print-gallery"><img src="${pdfEscape(latestSrc)}" class="print-product-img" alt="${pdfEscape(prod.name)}"></div>`;
+          }
         }
         let rows = '';
         if (chkCategory.checked && prod.category) rows += `<tr><td class="print-label">Category</td><td>${pdfEscape(prod.category)}</td></tr>`;
@@ -5694,53 +5887,179 @@ async function saveProductsToDB(productsArray) {
 
     async function waitForPrintImages(container) {
       const images = Array.from(container.querySelectorAll('img'));
-      await Promise.all(images.map(img => {
-        if (img.complete && img.naturalWidth > 0) return Promise.resolve();
-        return new Promise(resolve => {
-          const finish = () => resolve();
-          img.addEventListener('load', finish, { once:true });
-          img.addEventListener('error', finish, { once:true });
-          setTimeout(finish, 5000);
+      await Promise.all(images.map(async img => {
+        if (img.complete) return;
+        await new Promise(resolve => {
+          let finished = false;
+          const finish = () => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(timer);
+            img.removeEventListener('load', finish);
+            img.removeEventListener('error', finish);
+            resolve();
+          };
+          const timer = setTimeout(finish, 7000);
+          img.addEventListener('load', finish, { once: true });
+          img.addEventListener('error', finish, { once: true });
         });
       }));
     }
 
+    function getLatestPdfCloudPhotoRefs(items) {
+      const refs = new Set();
+      (Array.isArray(items) ? items : []).forEach(product => {
+        const photo = getLatestPdfProductPhoto(product);
+        if (typeof photo === 'string' && photo.startsWith('ghp:') && !photoMemCache.has(photo)) {
+          refs.add(photo);
+        }
+      });
+      return [...refs];
+    }
+
+    async function prepareLatestPdfPhotos(items, timeoutMs = 15000) {
+      const refs = getLatestPdfCloudPhotoRefs(items);
+      if (!refs.length) return [];
+
+      refs.forEach(ref => {
+        try {
+          if (typeof window.cloudQueuePhotoDownload === 'function') window.cloudQueuePhotoDownload(ref);
+        } catch (e) {}
+      });
+
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        const missing = refs.filter(ref => !photoMemCache.has(ref));
+        if (!missing.length) return [];
+        await new Promise(resolve => setTimeout(resolve, 300));
+      }
+      return refs.filter(ref => !photoMemCache.has(ref));
+    }
+
+    function buildPdfDocumentTitle(items) {
+      const names = (Array.isArray(items) ? items : [])
+        .map(item => String(item && item.name || '').trim())
+        .filter(Boolean);
+
+      let label = 'Product Catalogue';
+      if (names.length === 1) {
+        label = names[0];
+      } else if (names.length === 2) {
+        label = `${names[0]} + ${names[1]}`;
+      } else if (names.length > 2) {
+        label = `${names[0]} + ${names[1]} + ${names.length - 2} more products`;
+      }
+
+      // Remove characters invalid in common Save-as-PDF filenames.
+      label = label
+        .replace(/[<>:"/\\|?*\u0000-\u001F]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/[. ]+$/g, '')
+        .trim()
+        .slice(0, 115);
+
+      return `${label || 'Product Catalogue'} - Al Rehman Electronics`;
+    }
+
+    // Preserve the original page title while the browser's print/save dialog is open.
+    // Android/mobile browsers may execute the restore path after the print handler returns.
+    let pdfPreviousDocumentTitle = null;
+
+    function restorePdfDocumentTitle() {
+      if (pdfPreviousDocumentTitle !== null) {
+        document.title = pdfPreviousDocumentTitle;
+        pdfPreviousDocumentTitle = null;
+      }
+    }
+
+    let pdfCleanupTimer = null;
+    let pdfPrintPrepared = false;
+
     generatePdfBtn.onclick = async function() {
-      if (!productsToShareQueue.length) return;
+      if (!productsToShareQueue.length || generatePdfBtn.disabled) return;
+
       const printableArea = document.getElementById('printableArea');
       const layout = document.getElementById('pdfLayout').value;
       const paper = document.getElementById('pdfPaper').value;
       const orientation = document.getElementById('pdfOrientation').value;
+
+      // Values come only from the fixed select options in this dialog.
+      const allowedPapers = ['A4', 'Letter'];
+      const allowedOrientations = ['portrait', 'landscape'];
+      const safePaper = allowedPapers.includes(paper) ? paper : 'A4';
+      const safeOrientation = allowedOrientations.includes(orientation) ? orientation : 'portrait';
+
       const pageStyle = document.getElementById('pdfPageStyle') || document.createElement('style');
       pageStyle.id = 'pdfPageStyle';
-      pageStyle.textContent = `@media print { @page { size: ${paper} ${orientation}; margin: 0; } #printableArea { padding: 12mm !important; box-sizing: border-box !important; } }`;
+      pageStyle.textContent =
+        `@media print { @page { size: ${safePaper} ${safeOrientation}; margin: 0; } ` +
+        `#printableArea { padding: 12mm !important; box-sizing: border-box !important; } }`;
       if (!pageStyle.parentNode) document.head.appendChild(pageStyle);
+
       generatePdfBtn.disabled = true;
       const oldButtonText = generatePdfBtn.textContent;
       generatePdfBtn.textContent = 'Preparing PDF…';
+      pdfPrintPrepared = false;
+
       try {
         const items = [...productsToShareQueue];
-        printableArea.innerHTML = layout === 'details' ? buildDetailedPdf(items) : buildCataloguePdf(items);
+
+        // Queue cloud-hosted product photos and let the background downloader fill
+        // the photo cache before HTML is built. Cached/local photos are immediate.
+        const missingPhotos = await prepareLatestPdfPhotos(items, 15000);
+        if (missingPhotos.length) {
+          alert(
+            `${missingPhotos.length} cloud photo(s) are not available on this device yet. ` +
+            `The PDF will include the other available photos.`
+          );
+        }
+
+        printableArea.innerHTML = layout === 'details'
+          ? buildDetailedPdf(items)
+          : buildCataloguePdf(items);
+
         shareModalBackdrop.classList.add('hide');
         await waitForPrintImages(printableArea);
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        // Allow the browser to finish laying out images before opening its Save as PDF dialog.
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+        // The browser uses document.title as its suggested Save as PDF filename.
+        // Set it to the selected product name(s) only while the print dialog is active.
+        restorePdfDocumentTitle();
+        pdfPreviousDocumentTitle = document.title;
+        document.title = buildPdfDocumentTitle(items);
+
+        // Give the print subsystem enough time to capture the rendered document.
+        pdfPrintPrepared = true;
+        if (pdfCleanupTimer) clearTimeout(pdfCleanupTimer);
+        pdfCleanupTimer = setTimeout(() => {
+          printableArea.innerHTML = '';
+          pdfCleanupTimer = null;
+          restorePdfDocumentTitle();
+          pdfPrintPrepared = false;
+        }, 60000);
+
         window.print();
         productsToShareQueue = [];
       } catch (err) {
         console.error('PDF preparation failed:', err);
-        alert('Could not prepare the PDF. Please try again.');
+        alert('Could not prepare the PDF. Please try again. ' + (err.message || ''));
       } finally {
         generatePdfBtn.disabled = false;
         generatePdfBtn.textContent = oldButtonText;
-        setTimeout(() => { printableArea.innerHTML = ''; }, 1200);
+        if (!pdfPrintPrepared) printableArea.innerHTML = '';
       }
     };
 
     window.addEventListener('afterprint', () => {
       const printableArea = document.getElementById('printableArea');
+      if (pdfCleanupTimer) {
+        clearTimeout(pdfCleanupTimer);
+        pdfCleanupTimer = null;
+      }
       if (printableArea) printableArea.innerHTML = '';
+      restorePdfDocumentTitle();
+      pdfPrintPrepared = false;
     });
 
     /****************************************************************
@@ -6428,6 +6747,9 @@ const EMBEDDED_CLOUD = { owner: "", repo: "", branch: "main", path: "products.js
     } catch(e) { console.error('Log sync failed', e); }
     logSyncBusy = false;
   }
+
+  // Keep the log-sync function private; the UI requests a refresh through an internal event.
+  document.addEventListener('dealer:refresh-logs', () => { syncLogs(); });
 
   async function serializeProduct(p, idx) {
     const out = {
