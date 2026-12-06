@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Al Rehman Electronics</title>
   <meta name="theme-color" content="#101820" />
   <meta name="mobile-web-app-capable" content="yes">
@@ -2778,7 +2778,7 @@
         <button type="button" id="forgotBtn" style="display:none; background:transparent; border:1px solid #253048; color:var(--text); padding:9px 12px; border-radius:8px; cursor:pointer;">Forgot</button>
       </div>
 
-      <small style="display:block;margin-top:12px;color:var(--text-muted);" id="loginFootNote">Security is optional — you can skip it and enable a PIN or fingerprint later from Settings. PIN is hashed before saving.</small>
+      <small style="display:block;margin-top:12px;color:var(--text-muted);" id="loginFootNote">Security is optional — you can skip it and enable a PIN or fingerprint later from Settings. PIN is protected with PBKDF2-SHA-256 before saving.</small>
     </form>
   </div>
 
@@ -3459,7 +3459,7 @@
       const manifestObj = {
         name: "Al Rehman Electronics",
         short_name: "ARE",
-        description: "Local-only dealer product listing (offline-first)",
+        description: "Al Rehman Electronics inventory app with offline access",
         start_url: "./index.html",
         // Keep Android system bars visible to avoid immersive hide/reveal
         // transitions when the user opens the notification shade.
@@ -3477,67 +3477,23 @@
         existing.href = manifestURL;
       })();
 
-      const swScript = `
-        const CACHE_NAME = 'local-dealer-cache-v54';
-        const OFFLINE_URL = self.registration.scope.endsWith('/') ? self.registration.scope + 'index.html' : self.registration.scope + '/index.html';
-        const FILES_TO_CACHE = [ OFFLINE_URL, './index.html' ];
-        
-        self.addEventListener('install', function(event) { 
-            event.waitUntil(caches.open(CACHE_NAME).then(function(cache) { return cache.addAll(FILES_TO_CACHE); })); 
-            self.skipWaiting(); 
-        });
-        
-        self.addEventListener('activate', function(event) { 
-            event.waitUntil(
-                caches.keys().then(function(cacheNames) {
-                    return Promise.all(
-                        cacheNames.map(function(cacheName) {
-                            if (cacheName !== CACHE_NAME) {
-                                return caches.delete(cacheName);
-                            }
-                        })
-                    );
-                }).then(() => self.clients.claim())
-            );
-        });
-        
-        // NETWORK FIRST, FALLBACK TO CACHE
-        self.addEventListener('fetch', function(event) {
-          if (event.request.method !== 'GET') return;
-          
-          // For page navigations, revalidate with the server instead of trusting
-          // the browser's HTTP cache — so a new upload to GitHub Pages shows up
-          // on the very next open, not 10 minutes later.
-          const req = (event.request.mode === 'navigate')
-            ? new Request(event.request, { cache: 'no-cache' })
-            : event.request;
-          event.respondWith(
-            fetch(req)
-              .then(function(response) {
-                // Online: Return response and update cache
-                if (!response || response.status !== 200 || response.type !== 'basic') {
-                    return response;
-                }
-                const resClone = response.clone();
-                caches.open(CACHE_NAME).then(cache => cache.put(event.request, resClone));
-                return response;
-              })
-              .catch(function() {
-                // Offline: Return cached version
-                return caches.match(event.request).then(function(response) {
-                    if (response) return response;
-                    // Fallback for navigation
-                    if (event.request.mode === 'navigate') return caches.match(OFFLINE_URL);
-                });
-              })
-          );
-        });
-      `;
-      try {
-        const swBlob = new Blob([swScript], { type: 'text/javascript' });
-        const swURL = URL.createObjectURL(swBlob);
-        if ('serviceWorker' in navigator) { window.addEventListener('load', function() { navigator.serviceWorker.register(swURL, { updateViaCache: 'none' }).then(reg => reg.update()).catch(()=>{}); }); }
-      } catch (e) {}
+      // Service workers must be served from a same-origin HTTP(S) URL.
+      // Keep sw.js beside index.html so GitHub Pages project paths work too.
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        window.addEventListener('load', function() {
+          const workerUrl = new URL('./sw.js', window.location.href);
+          workerUrl.searchParams.set('v', '56');
+          const appScope = new URL('./', window.location.href).pathname;
+          navigator.serviceWorker.register(workerUrl.href, {
+            scope: appScope,
+            updateViaCache: 'none'
+          }).then(function(registration) {
+            registration.update().catch(function() {});
+          }).catch(function(error) {
+            console.error('Offline support could not be enabled:', error);
+          });
+        }, { once: true });
+      }
     })();
 
     window.addEventListener('DOMContentLoaded', function(){
@@ -3732,23 +3688,48 @@
       else setupGlobalScrollLock();
     })();
 
-    async function hashPIN(pin) {
-      let salt = window.localStorage.getItem('dealer-app-salt');
-      if (!salt) { const arr = new Uint8Array(16); window.crypto.getRandomValues(arr); salt = Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join(''); window.localStorage.setItem('dealer-app-salt', salt); }
-      const encoder = new TextEncoder();
-      try {
-        const baseKey = await window.crypto.subtle.importKey('raw', encoder.encode(pin), 'PBKDF2', false, ['deriveBits']);
-        const rawBits = await window.crypto.subtle.deriveBits({ name: "PBKDF2", salt: encoder.encode(salt), iterations: 3000, hash: "SHA-256" }, baseKey, 256);
-        const hashArr = new Uint8Array(rawBits);
-        return Array.from(hashArr).map(b => b.toString(16).padStart(2,'0')).join('');
-      } catch (e) {
-        // FIX (security): the old fallback returned `pin + salt` — the PIN was
-        // stored essentially in PLAINTEXT in localStorage on any browser without
-        // SubtleCrypto (e.g. file:// or non-HTTPS). Use an iterated pure-JS hash
-        // instead. Not PBKDF2-grade, but no longer readable at a glance.
-        return jsFallbackHash(pin, salt);
-      }
+    const PIN_HASH_ITERATIONS = 310000;
+    const PIN_HASH_VERSION = 'pbkdf2-sha256-v2';
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
     }
+
+    function getOrCreatePINSalt() {
+      let salt = window.localStorage.getItem('dealer-app-salt');
+      if (!salt) {
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        salt = bytesToHex(bytes);
+        window.localStorage.setItem('dealer-app-salt', salt);
+      }
+      return salt;
+    }
+
+    async function derivePINHash(pin, saltHex, iterations) {
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error('Secure PIN hashing requires HTTPS and Web Crypto support.');
+      }
+      const saltBytes = Uint8Array.from(saltHex.match(/.{2}/g) || [], h => parseInt(h, 16));
+      if (saltBytes.length !== 16) throw new Error('Invalid PIN salt.');
+      const key = await window.crypto.subtle.importKey(
+        'raw', new TextEncoder().encode(String(pin)), 'PBKDF2', false, ['deriveBits']
+      );
+      const bits = await window.crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
+        key, 256
+      );
+      return bytesToHex(new Uint8Array(bits));
+    }
+
+    async function hashPIN(pin) {
+      const salt = getOrCreatePINSalt();
+      const digest = await derivePINHash(pin, salt, PIN_HASH_ITERATIONS);
+      return `${PIN_HASH_VERSION}$${PIN_HASH_ITERATIONS}$${salt}$${digest}`;
+    }
+
+    // Legacy helper retained only to migrate hashes created by the older build.
+    // It is never used to create a new PIN hash.
     function jsFallbackHash(pin, salt) {
       let h1 = 0x811c9dc5 | 0, h2 = 0x01000193 | 0;
       const s = salt + ':' + pin;
@@ -3762,19 +3743,88 @@
       }
       return 'jsf1:' + (h1 >>> 0).toString(16).padStart(8,'0') + (h2 >>> 0).toString(16).padStart(8,'0');
     }
-    // Verify a PIN against the stored hash. Accepts (and silently upgrades)
-    // hashes created by the old plaintext-ish fallback so nobody gets locked out.
+
     async function verifyPIN(pin) {
       const stored = window.localStorage.getItem('dealer-hash');
       if (!stored) return false;
-      const fresh = await hashPIN(pin);
-      if (stored === fresh) return true;
-      const salt = window.localStorage.getItem('dealer-app-salt') || '';
-      if (stored === pin + salt || stored === jsFallbackHash(pin, salt)) {
-        try { window.localStorage.setItem('dealer-hash', fresh); } catch(e){}
+
+      // Current format: algorithm + iteration count + salt + digest.
+      if (stored.startsWith(PIN_HASH_VERSION + '$')) {
+        const parts = stored.split('$');
+        if (parts.length !== 4) return false;
+        const iterations = Number(parts[1]);
+        if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 2000000) return false;
+        const digest = await derivePINHash(pin, parts[2], iterations);
+        return digest === parts[3];
+      }
+
+      // Upgrade previous PBKDF2-SHA256/3,000-round hashes after successful login.
+      const legacySalt = window.localStorage.getItem('dealer-app-salt') || '';
+      if (/^[a-f0-9]{64}$/i.test(stored) && legacySalt) {
+        const legacyDigest = await derivePINHash(pin, legacySalt, 3000);
+        if (legacyDigest === stored) {
+          window.localStorage.setItem('dealer-hash', await hashPIN(pin));
+          return true;
+        }
+      }
+
+      // One-time migration for old insecure formats. The old formats are never
+      // written again; successful verification immediately replaces them.
+      if (legacySalt && (stored === pin + legacySalt || stored === jsFallbackHash(pin, legacySalt))) {
+        window.localStorage.setItem('dealer-hash', await hashPIN(pin));
         return true;
       }
       return false;
+    }
+
+    const PIN_MAX_ATTEMPTS = 5;
+    const PIN_LOCK_BASE_MS = 30000;
+    const PIN_LOCK_MAX_MS = 15 * 60 * 1000;
+
+    function readPINAttemptState() {
+      try {
+        const state = JSON.parse(localStorage.getItem('dealer-pin-attempts') || '{}');
+        return {
+          failures: Math.max(0, Number(state.failures) || 0),
+          lockedUntil: Math.max(0, Number(state.lockedUntil) || 0),
+          lockLevel: Math.max(0, Number(state.lockLevel) || 0)
+        };
+      } catch (_) {
+        return { failures: 0, lockedUntil: 0, lockLevel: 0 };
+      }
+    }
+
+    function writePINAttemptState(state) {
+      try { localStorage.setItem('dealer-pin-attempts', JSON.stringify(state)); } catch (_) {}
+    }
+
+    function getPINLockRemaining() {
+      const state = readPINAttemptState();
+      return Math.max(0, state.lockedUntil - Date.now());
+    }
+
+    function recordFailedPINAttempt() {
+      const state = readPINAttemptState();
+      state.failures += 1;
+      if (state.failures >= PIN_MAX_ATTEMPTS) {
+        state.lockLevel += 1;
+        const duration = Math.min(PIN_LOCK_BASE_MS * Math.pow(2, state.lockLevel - 1), PIN_LOCK_MAX_MS);
+        state.lockedUntil = Date.now() + duration;
+        state.failures = 0;
+      }
+      writePINAttemptState(state);
+      return getPINLockRemaining();
+    }
+
+    function clearPINAttemptState() {
+      try { localStorage.removeItem('dealer-pin-attempts'); } catch (_) {}
+    }
+
+    function formatPINLockRemaining(ms) {
+      const seconds = Math.max(1, Math.ceil(ms / 1000));
+      return seconds >= 60
+        ? `${Math.ceil(seconds / 60)} minute(s)`
+        : `${seconds} second(s)`;
     }
     function getHasPIN() { return !!window.localStorage.getItem('dealer-hash'); }
     
@@ -3896,11 +3946,11 @@
       if (hasPIN) {
         loginBtn.textContent = "Unlock"; pinLabel.textContent = "Enter your PIN / Password:"; loginPIN.placeholder = "Enter PIN or password"; loginPIN.autocomplete = "current-password";
         if (skipBtn) skipBtn.style.display = 'none';
-        if (footNote) footNote.textContent = "All data is stored locally in your browser. PIN is hashed before saving.";
+        if (footNote) footNote.textContent = "All data is stored locally in your browser. PIN is protected with PBKDF2-SHA-256 before saving.";
       } else {
         loginBtn.textContent = "Set PIN (optional)"; pinLabel.textContent = "Create a PIN / Password (optional):"; loginPIN.placeholder = "Set PIN or password"; loginPIN.autocomplete = "new-password"; loginPIN.required = false;
         if (skipBtn) skipBtn.style.display = 'block';
-        if (footNote) footNote.textContent = "Security is optional — you can skip it and enable a PIN or fingerprint later from Settings. PIN is hashed before saving.";
+        if (footNote) footNote.textContent = "Security is optional — you can skip it and enable a PIN or fingerprint later from Settings. PIN is protected with PBKDF2-SHA-256 before saving.";
       }
       loginError.textContent = ''; loginError.style.color = ''; checkBiometricButtonVisibility();
     }
@@ -3913,6 +3963,12 @@
 
     loginForm.onsubmit = async function(e) {
       e.preventDefault(); loginError.textContent = ''; loginError.style.color = '';
+      const lockRemaining = getPINLockRemaining();
+      if (lockRemaining > 0) {
+        loginError.style.color = 'var(--danger)';
+        loginError.textContent = `Too many incorrect attempts. Try again in ${formatPINLockRemaining(lockRemaining)}.`;
+        return;
+      }
       const pinVal = (loginPIN.value || '').trim();
       const hasPIN = getHasPIN();
       if (!pinVal || pinVal.length < 4) { loginError.style.color = 'var(--danger)'; loginError.textContent = hasPIN ? "Enter your PIN/Password." : "PIN/password must be at least 4 characters."; return; }
@@ -3927,9 +3983,17 @@
         }
         const userOk = await verifyPIN(pinVal);
         if (userOk) {
+          clearPINAttemptState();
           if (keepLoggedInToggle.checked) { setKeepSessionActive(Date.now() + KEEP_LOGGED_TIMEOUT_MS); startSessionTimeoutMonitor(); } else { clearKeepSession(); stopSessionTimeoutMonitor(); }
           showDealerApp(); loginBtn.disabled = false; loginError.textContent = ''; loginError.style.color = ''; justSetPIN = false;
-        } else { loginBtn.disabled = false; loginError.style.color='var(--danger)'; loginError.textContent = 'Incorrect PIN / Password.'; }
+        } else {
+          const remaining = recordFailedPINAttempt();
+          loginBtn.disabled = false;
+          loginError.style.color = 'var(--danger)';
+          loginError.textContent = remaining > 0
+            ? `Incorrect PIN. Too many attempts; try again in ${formatPINLockRemaining(remaining)}.`
+            : `Incorrect PIN / Password. ${Math.max(0, PIN_MAX_ATTEMPTS - readPINAttemptState().failures)} attempt(s) remaining.`;
+        }
       } catch (ex) { loginBtn.disabled = false; loginError.style.color='var(--danger)'; loginError.textContent = 'An error occurred. Try again.'; }
     };
 
