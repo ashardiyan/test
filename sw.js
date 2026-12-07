@@ -1,139 +1,98 @@
-/* Al Rehman Electronics PWA service worker
- * v56 — reliable offline shell + runtime caching for static resources.
- *
- * Place this file in the SAME directory as index.html.
- */
+/* Al Rehman Electronics PWA service worker v60.
+   Keep beside root index.html. Both / and /web/ use this root-scoped worker. */
 'use strict';
+const VERSION='v61';
+const PREFIX='are-electronics-pwa-';
+const SHELL_CACHE=PREFIX+'shell-'+VERSION;
+const RUNTIME_CACHE=PREFIX+'runtime-'+VERSION;
+const APP_SHELL_URL=new URL('./index.html',self.registration.scope).href;
+const DESKTOP_SHELL_URL=new URL('./web/desktop.html',self.registration.scope).href;
+const DESKTOP_PATH=new URL('./web/',self.registration.scope).pathname;
+const MAX_RUNTIME_ENTRIES=120;
 
-const VERSION = 'v56';
-const CACHE_PREFIX = 'are-electronics-pwa-';
-const SHELL_CACHE = CACHE_PREFIX + 'shell-' + VERSION;
-const RUNTIME_CACHE = CACHE_PREFIX + 'runtime-' + VERSION;
-const APP_SHELL_URL = new URL('./index.html', self.registration.scope).href;
-const MAX_RUNTIME_ENTRIES = 100;
-
-function isStaticAsset(request, url) {
-  const destination = request.destination;
-  if (!['style', 'script', 'image', 'font', 'manifest'].includes(destination)) {
-    return false;
-  }
-
-  // Never cache API endpoints or authenticated cloud data responses.
-  if (url.hostname === 'api.github.com' ||
-      url.pathname.includes('/repos/') && url.hostname.endsWith('github.com')) {
-    return false;
-  }
-
+function isDesktopPath(pathname) {
+  return pathname===DESKTOP_PATH ||
+    pathname===DESKTOP_PATH.replace(/\/$/,'') ||
+    pathname===new URL(DESKTOP_SHELL_URL).pathname;
+}
+function isStaticAsset(request,url) {
+  if(!['style','script','image','font','manifest'].includes(request.destination)) return false;
+  if(url.hostname==='api.github.com' || (url.pathname.includes('/repos/') && url.hostname.endsWith('github.com'))) return false;
   return true;
 }
-
 async function trimRuntimeCache(cache) {
-  const keys = await cache.keys();
-  if (keys.length <= MAX_RUNTIME_ENTRIES) return;
-  const removeCount = keys.length - MAX_RUNTIME_ENTRIES;
-  for (const key of keys.slice(0, removeCount)) {
-    await cache.delete(key);
-  }
+  const keys=await cache.keys();
+  for(const key of keys.slice(0,Math.max(0,keys.length-MAX_RUNTIME_ENTRIES))) await cache.delete(key);
+}
+async function saveCache(cache,request,response) {
+  if(!response) return;
+  const valid=response.type==='opaque' || (response.status===200 && (response.type==='basic'||response.type==='cors'));
+  if(!valid) return;
+  await cache.put(request,response.clone());
+  if(cache.name===RUNTIME_CACHE) await trimRuntimeCache(cache);
 }
 
-async function cacheResponse(cacheName, request, response) {
-  if (!response) return;
-  const cacheable = response.type === 'opaque' ||
-    (response.status === 200 && (response.type === 'basic' || response.type === 'cors'));
-  if (!cacheable) return;
-
-  const cache = await caches.open(cacheName);
-  await cache.put(request, response.clone());
-  if (cacheName === RUNTIME_CACHE) {
-    await trimRuntimeCache(cache);
-  }
-}
-
-self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(SHELL_CACHE);
-    const request = new Request(APP_SHELL_URL, { cache: 'reload' });
-    const response = await fetch(request);
-    if (!response || !response.ok) {
-      throw new Error('Could not cache the app shell during installation.');
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(SHELL_CACHE);
+    for(const url of [APP_SHELL_URL,DESKTOP_SHELL_URL]) {
+      const response=await fetch(new Request(url,{cache:'reload'}));
+      if(!response || !response.ok) throw new Error('Could not cache app shell: '+url);
+      await cache.put(url,response.clone());
     }
-    await cache.put(APP_SHELL_URL, response.clone());
     await self.skipWaiting();
   })());
 });
-
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const names = await caches.keys();
-    await Promise.all(names.map(name => {
-      if ((name.startsWith(CACHE_PREFIX) &&
-           name !== SHELL_CACHE &&
-           name !== RUNTIME_CACHE) ||
-          name.startsWith('local-dealer-cache-')) {
-        return caches.delete(name);
-      }
-      return Promise.resolve(false);
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    const names=await caches.keys();
+    await Promise.all(names.map(name=>{
+      if((name.startsWith(PREFIX)&&name!==SHELL_CACHE&&name!==RUNTIME_CACHE)||name.startsWith('local-dealer-cache-')) return caches.delete(name);
+      return false;
     }));
     await self.clients.claim();
   })());
 });
+self.addEventListener('fetch',event=>{
+  const req=event.request;
+  if(req.method!=='GET') return;
+  const url=new URL(req.url);
 
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-
-  // Navigation: try the latest app online, then fall back to the cached HTML.
-  if (request.mode === 'navigate') {
-    event.respondWith((async () => {
+  if(req.mode==='navigate') {
+    event.respondWith((async()=>{
+      const shellUrl=isDesktopPath(url.pathname)?DESKTOP_SHELL_URL:APP_SHELL_URL;
       try {
-        const networkRequest = new Request(request, { cache: 'no-cache' });
-        const response = await fetch(networkRequest);
-        if (response && response.ok && response.type === 'basic') {
-          await cacheResponse(SHELL_CACHE, APP_SHELL_URL, response);
+        const response=await fetch(new Request(req,{cache:'no-cache'}));
+        if(response&&response.ok&&response.type==='basic') {
+          const cache=await caches.open(SHELL_CACHE);
+          await cache.put(shellUrl,response.clone());
         }
         return response;
-      } catch (_) {
-        const shellCache = await caches.open(SHELL_CACHE);
-        const cached = await shellCache.match(APP_SHELL_URL);
-        if (cached) return cached;
-        return new Response(
-          '<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title><body style="font:16px system-ui;padding:24px;background:#101820;color:#fff"><h2>Al Rehman Electronics</h2><p>The app has not been cached on this device yet. Connect to the internet once and reopen the app.</p></body></html>',
-          { headers: { 'Content-Type': 'text/html; charset=utf-8' }, status: 503 }
-        );
+      } catch(_) {
+        const cache=await caches.open(SHELL_CACHE);
+        return (await cache.match(req)) || (await cache.match(shellUrl)) ||
+          new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title><body style="font:16px system-ui;padding:24px;background:#101820;color:#fff"><h2>Al Rehman Electronics</h2><p>Open this view online once so it can be made available offline.</p></body>',{status:503,headers:{'Content-Type':'text/html;charset=utf-8'}});
       }
     })());
     return;
   }
 
-  // Static assets (same-origin or public cross-origin fonts/images) use
-  // cache-first so previously viewed UI remains usable offline.
-  if (isStaticAsset(request, url)) {
-    event.respondWith((async () => {
-      const runtimeCache = await caches.open(RUNTIME_CACHE);
-      const cached = await runtimeCache.match(request);
-      if (cached) {
-        // Refresh the cache opportunistically while returning the saved asset.
-        fetch(request).then(response => cacheResponse(RUNTIME_CACHE, request, response))
-          .catch(() => {});
+  if(isStaticAsset(req,url)) {
+    event.respondWith((async()=>{
+      const cache=await caches.open(RUNTIME_CACHE);
+      const cached=await cache.match(req);
+      if(cached) {
+        fetch(req).then(response=>saveCache(RUNTIME_CACHE,req,response)).catch(()=>{});
         return cached;
       }
-
       try {
-        const response = await fetch(request);
-        await cacheResponse(RUNTIME_CACHE, request, response);
+        const response=await fetch(req);
+        await saveCache(RUNTIME_CACHE,req,response);
         return response;
-      } catch (_) {
-        return new Response('', {
-          status: 504,
-          statusText: 'Offline resource unavailable'
-        });
+      } catch(_) {
+        return new Response('',{status:504,statusText:'Offline resource unavailable'});
       }
     })());
-    return;
   }
-
-  // All other requests, including GitHub REST API and sync operations, stay
-  // network-only. The app's IndexedDB data remains locally available offline.
+  // GitHub APIs and dynamic cloud sync requests remain network-only.
 });

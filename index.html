@@ -3,6 +3,24 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <script>
+/* ARE_DESKTOP_AUTO_REDIRECT */
+(function () {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const path = window.location.pathname.replace(/\/+$/, '');
+    const alreadyInWeb = /(?:^|\/)web(?:\/index\.html)?$/.test(path);
+    const desktopPointer = window.matchMedia('(pointer: fine)').matches;
+    const wideScreen = window.innerWidth >= 1024;
+    if (!alreadyInWeb && params.get('view') !== 'mobile' && desktopPointer && wideScreen) {
+      const target = new URL('./web/desktop.html', window.location.href);
+      target.search = window.location.search;
+      target.hash = window.location.hash;
+      window.location.replace(target.href);
+    }
+  } catch (_) {}
+})();
+</script>
   <title>Al Rehman Electronics</title>
   <meta name="theme-color" content="#101820" />
   <meta name="mobile-web-app-capable" content="yes">
@@ -3482,7 +3500,7 @@
       if ('serviceWorker' in navigator && window.isSecureContext) {
         window.addEventListener('load', function() {
           const workerUrl = new URL('./sw.js', window.location.href);
-          workerUrl.searchParams.set('v', '56');
+          workerUrl.searchParams.set('v', '57');
           const appScope = new URL('./', window.location.href).pathname;
           navigator.serviceWorker.register(workerUrl.href, {
             scope: appScope,
